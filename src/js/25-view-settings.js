@@ -237,7 +237,22 @@ const CP_ART=(()=>{const sv=(id,b,w)=>'<svg viewBox="0 0 '+(w||300)+' 600" prese
     '<path d="M0-19Q3-15 6-19" fill="none" stroke-width="2"/></g>'+
     '<path d="M160 398V424M151 407L160 398L169 407" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>';
   const ax=sv('a',at+fold('a'));
-  return {kr:kr,usa:usa,joseon:jo,zombie:zb,sail:sa,star:st,qx:qx,cg:cg,ax:ax};})();
+  // 산타 대통령의 선물 배달(겨울 이벤트): 깊은 밤하늘의 큰 달 앞을 나는 썰매, 눈 덮인 지붕과 굴뚝, 떨어지는 선물
+  let gt='<defs><linearGradient id="cpfxs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".65" stop-color="#1c2a60"/><stop offset="1" stop-color="#2c3a78"/></linearGradient></defs>'+
+    '<rect width="300" height="600" fill="url(#cpfxs)"/><circle cx="196" cy="150" r="78" fill="#fff6d6" opacity=".14"/><circle cx="196" cy="150" r="54" fill="#fff4d2"/><circle cx="178" cy="140" r="9" fill="#e6dcbc"/><circle cx="212" cy="168" r="6" fill="#e6dcbc"/>';
+  [[30,60],[80,110],[260,70],[40,250],[270,280],[120,40],[230,330],[60,360]].forEach(p=>{gt+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2" fill="#fff" opacity=".8"/>';});
+  gt+='<g transform="translate(150 160) rotate(-8)"><path d="M-62 18H30Q50 18 46 0" stroke="#e8c25a" stroke-width="4" fill="none"/><path d="M-60-14L26-8Q38 14 20 14H-52Q-70 6-60-14Z" fill="#c8302c" stroke="#e8c25a" stroke-width="2.5"/>'+
+    '<ellipse cx="-44" cy="-26" rx="18" ry="16" fill="#8a6a42"/><rect x="-14" y="-40" width="22" height="28" rx="6" fill="#24345e"/><circle cx="-3" cy="-50" r="11" fill="#f2c9a0"/><path d="M-15-55Q-2-80 18-68L10-56Z" fill="#d8322e"/><rect x="-16" y="-60" width="26" height="7" rx="3" fill="#fff"/><circle cx="19" cy="-67" r="4.5" fill="#fff"/>'+
+    '<path d="M30-10L72-24M30-10L120-30" stroke="#8a5a34" stroke-width="2"/><ellipse cx="80" cy="-22" rx="20" ry="10" fill="#8a5a34"/><ellipse cx="128" cy="-30" rx="20" ry="10" fill="#8a5a34"/><circle cx="152" cy="-38" r="5" fill="#ff3b3b"/><path d="M140-44L136-60L128-64M138-54L146-60M92-36L88-52L80-56" stroke="#d9c08a" stroke-width="2.5" fill="none"/></g>'+
+    '<g transform="translate(176 300) rotate(18)"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="#3fa35f" stroke="#1b2238" stroke-width="2"/><rect x="-2.5" y="-13" width="5" height="26" fill="#ffe0e6"/><rect x="-13" y="-2.5" width="26" height="5" fill="#ffe0e6"/></g>'+
+    '<g transform="translate(206 372) rotate(-12)"><rect x="-12" y="-12" width="24" height="24" rx="3" fill="#ffd34d" stroke="#1b2238" stroke-width="2"/><rect x="-2.5" y="-12" width="5" height="24" fill="#c9901e"/><rect x="-12" y="-2.5" width="24" height="5" fill="#c9901e"/></g>'+
+    '<rect x="196" y="400" width="34" height="70" fill="#8a3a30"/><rect x="190" y="396" width="46" height="10" fill="#f4f8ff"/>'+
+    '<path d="M-20 520L60 440L140 520Z" fill="#8c2f27"/><path d="M120 540L220 430L320 540Z" fill="#3f5f86"/><path d="M-20 522L60 442L140 522L128 512L60 452L-8 512Z" fill="#f4f8ff"/><path d="M120 542L220 432L320 542L308 532L220 444L132 532Z" fill="#f4f8ff"/>'+
+    '<rect x="0" y="520" width="120" height="80" fill="#b5453a"/><rect x="134" y="540" width="166" height="60" fill="#5b7fa8"/><rect x="22" y="540" width="26" height="22" fill="#ffd98a"/><rect x="70" y="540" width="26" height="22" fill="#ffd98a"/><rect x="170" y="556" width="26" height="22" fill="#ffd98a"/><rect x="240" y="556" width="26" height="22" fill="#2a3150"/>';
+  ['#ff5a5a','#5aff8a','#ffd34d','#6ab8ff','#ff5a5a','#5aff8a','#ffd34d'].forEach((c,i)=>{gt+='<circle cx="'+(140+i*24)+'" cy="'+(540-(i<4?i*24:(6-i)*24)+6)+'" r="4" fill="'+c+'"/>';});
+  [[20,200],[90,280],[250,240],[40,420],[150,470],[280,410],[110,380]].forEach(p=>{gt+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#fff" opacity=".9"/>';});
+  const gift=sv('x',gt+fold('x'));
+  return {kr:kr,usa:usa,joseon:jo,zombie:zb,sail:sa,star:st,qx:qx,cg:cg,ax:ax,gift:gift};})();
 // 비밀 모드 「대항해」: 나라가 아니라 따로 노는 레이스라 CAMPS에 넣지 않고, 열렸으면 무대 고르기 맨 끝에 판 하나로 붙인다
 const SAIL_CP={tag:'비밀 모드',n:'대항해',sub:'폭풍을 뚫고 섬마을로 · 시간과의 레이스',intro:'백신이 상하기 전에 폭풍 해협을 뚫고 섬마을 세 곳을 지나 달려라. 암초를 스치면 시간이 붙고, 부딪히면 배가 상한다.'};
 // 새 게임 화면 위쪽의 탭 둘: 나라 고르기(무대) · 미니게임. 미니게임은 메인 메뉴가 아니라 여기서 연다
@@ -273,8 +288,11 @@ const MINI=[
   {id:'cg',tag:'끝없는 길 건너기',n:'대통령 출근길',sub:'차도 · 한강 · 철길을 건너 출근',intro:'한 칸씩 깡충 뛰어 차도와 한강, 철길을 건넌다. 머뭇거리면 뒤에서 <b>기자단</b>이 따라잡는다. 멀리 갈수록 높은 기록.',
    h:'기록 보관소에 적힌 이름을 거듭 부르면 출근 시간이 된다.',rec:()=>{const m=MEM.cg;return m&&m.v===1&&m.best?'최고 '+m.best+'칸 · 출근 '+(m.runs||0)+'번':'';},open:()=>cgOpen(stepMini)},
   {id:'ax',tag:'구름 밟고 위로',n:'백신 점프',sub:'꼬마 백신 「백이」, 하늘 끝까지',intro:'통통 튀는 꼬마 백신을 <b>기울여서</b>(컴퓨터는 ← →) 구름에서 구름으로. 바이러스와 가시를 피하고 물약 · 로켓을 챙겨 더 높이.',
-   h:'메인 화면을 좌우로 번갈아 흔들면 백신이 튀어 오른다.',rec:()=>{const m=MEM.ax;return m&&m.v===2&&m.best?'최고 '+m.best+'m · 도전 '+(m.runs||0)+'번':'';},open:()=>axOpen(stepMini)}];
-const miniSub=()=>'미니게임 '+MINI.length+'개 · 방역선 · 대항해 · 별똥별 · 격리 탈출 · 출근길 · 백신 점프';
+   h:'메인 화면을 좌우로 번갈아 흔들면 백신이 튀어 오른다.',rec:()=>{const m=MEM.ax;return m&&m.v===2&&m.best?'최고 '+m.best+'m · 도전 '+(m.runs||0)+'번':'';},open:()=>axOpen(stepMini)}].concat(gfSeason()?[
+  // 겨울 이벤트(gfSeason: 11/20 ~ 2월 말에만 보인다). ev 판은 우주복 조건(미니게임 모두 한 번씩)에 세지 않는다
+  {id:'gift',ev:1,tag:'겨울 이벤트',n:'산타 대통령의 선물 배달',sub:'굴뚝마다 선물을 쏙',intro:'썰매 위에서 <b>눌러서</b> 선물을 떨어뜨린다. 굴뚝보다 조금 먼저 놓아야 쏙. 연기 나는 굴뚝 · 드론 · 눈보라를 피해 새벽 6시까지.',
+   h:'',rec:()=>{const m=MEM.gift;return m&&m.v===1&&m.best?'최고 '+m.best.toLocaleString('ko-KR')+'점 · 새벽 완주 '+(m.dawn||0)+'번':'';},open:()=>giftOpen(stepMini)}]:[]);
+const miniSub=()=>'미니게임 '+MINI.length+'개 · '+(gfSeason()?'🎅 겨울 이벤트 「산타 배달」 · ':'')+'방역선 · 대항해 · 별똥별 · 격리 탈출 · 출근길 · 백신 점프';
 // 수영 금메달 선물을 받았는데 아직 대항해를 못 열었으면, 잠긴 대항해 칸에 여는 법을 그대로 적고 그 칸을 고르면 튜토리얼을 다시 연다
 const miniGift=x=>x.id==='sail'&&!!MEM.sailHint&&!eggOn('sail');
 function stepMini(){let k=Math.max(0,MINI.findIndex(x=>eggOn(x.id)));const n=MINI.filter(x=>eggOn(x.id)).length;

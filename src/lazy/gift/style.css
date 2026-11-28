@@ -1,0 +1,40 @@
+/* ---------- 산타 대통령의 선물 배달(겨울 이벤트): 가운데 큰 점수, 양옆 닫기 · 쉬기. 안내 카드는 백신 점프와 같은 금장 결에 빨강 · 초록 ---------- */
+.gf{position:fixed;inset:0;z-index:120;overflow:hidden;background:#0a102a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gf canvas{display:block;touch-action:none}
+.gf-hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));color:#dfe6ff;pointer-events:none}
+.gf-hud button{pointer-events:auto}
+.gf-x,.gf-p{background:rgba(10,14,26,.55)!important;width:40px;height:40px;padding:0;border-radius:50%;font-size:15px;color:#f3ead7;border:1px solid rgba(241,213,137,.32);display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.gf-x:hover,.gf-p:hover{border-color:rgba(241,213,137,.6)}
+.gf-p i{display:block;width:4px;height:13px;border-radius:1px;background:#f1d589}
+.gf-r{justify-self:end}
+.gf-mid{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center}
+.gf-mid>b{font:800 34px/1 var(--font-ui);color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(0,0,0,.35)}
+.gf-mid small{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;font-weight:700;color:#e8ecf6;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.gf-mid small b{font:800 13px var(--font-ui);color:#fff}
+.gf-mid small b.lo{color:#ff8a8a}.gf-mid small b.cb{color:#9ff0c8}.gf-mid small em{font-style:normal;color:#ffd34d}
+#gfT b{color:#cfe0ff}
+/* 알림 */
+.gf-ban{position:absolute;left:50%;top:30%;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:rgba(9,13,30,.78);
+  transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center}
+.gf-ban.on{animation:gfBan 2s both}
+@keyframes gfBan{0%{opacity:0;transform:translate(-50%,-50%) scale(.94)}12%,78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.gf-ban b{font:800 clamp(20px,4.6vw,30px)/1.2 var(--font-voice);color:#fff4d6}
+.gf-ban span{font-size:13px;font-weight:700;letter-spacing:.04em;color:#c9d6ff}
+/* 안내 · 결과 카드 */
+.gf-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,9,22,.55);overflow-y:auto}
+.gf-card{width:min(460px,100%);max-height:calc(100% - 8px);overflow-y:auto;margin:auto;padding:22px 20px;border-radius:16px;text-align:center;color:#f3ead7;background:linear-gradient(180deg,#16233a,#0c1424);border:1px solid rgba(201,162,74,.45);
+  box-shadow:inset 0 0 0 4px #0c1424,inset 0 0 0 5px rgba(201,162,74,.25),0 20px 50px rgba(0,0,0,.55);position:relative}
+.gf-card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:4px;border-radius:0 0 4px 4px;background:repeating-linear-gradient(90deg,#d8322e 0 14px,#f4f0e4 14px 20px,#2f8a4f 20px 34px,#f4f0e4 34px 40px)}
+.gf-card.sm{width:min(340px,100%)}
+.gf-k{font-size:11.5px;font-weight:800;letter-spacing:.2em;color:#c9a24a}
+.gf-card h2{margin:6px 0 8px;font:800 28px/1.25 var(--font-voice);color:#fff4d6}
+.gf-s{margin:0 0 12px;font-size:14px;line-height:1.65;color:#d6d2c4}
+.gf-card ul{margin:0 0 14px;padding:0;list-style:none;text-align:left;font-size:12.5px;line-height:1.6;color:#c4c2b8}
+.gf-card li{position:relative;padding-left:14px;margin-bottom:5px}.gf-card li::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;transform:rotate(45deg);background:#c9a24a}
+.gf-card li b{color:#ffe08a}.gf-card li b.gf-c-r{color:#ff9fb0}.gf-card li b.gf-c-y{color:#ffd34d}.gf-card li b.gf-c-s{color:#ffb08a}
+.gf-big{margin:2px 0 12px;font:800 46px/1 var(--font-ui);color:#fff6d8;font-variant-numeric:tabular-nums}
+.gf-big small{margin-left:6px;font-size:16px;color:#9ff0c8}
+.gf-b{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;font-size:12.5px;color:#a7a596}.gf-b b{margin-left:4px;font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+.gf-card>button{width:100%;padding:14px;font-size:15px;margin-top:6px}
+@media (max-height:460px){.gf-card{padding:14px 16px}.gf-card h2{font-size:22px;margin:2px 0 4px}.gf-s{margin-bottom:6px;font-size:13px}.gf-card ul{font-size:12px;margin-bottom:8px}.gf-card li{margin-bottom:2px}.gf-big{font-size:36px;margin-bottom:8px}.gf-card>button{padding:11px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.gf-ban.on{animation-duration:2.4s}}

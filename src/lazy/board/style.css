@@ -294,3 +294,14 @@
   #hof .hc.mg .hc-hero{padding:2px 8px 4px}#hof .hc.mg .hc-h{padding:7px 9px 0}}
 @media (max-width:340px){#hof .hof-g.mg{grid-template-columns:minmax(0,1fr)}#hof .hof-g.mg>.hc,#hof .hof-g.mg>.hc:nth-child(n){grid-column:auto}}
 @media (prefers-reduced-motion:reduce){#hof .hc.mg{animation:none}}
+/* 시즌(v6.5): 맨 위 「❄️ 겨울 에디션 | 지난 기록」. 겨울 에디션은 얼음빛, 지난 기록은 빛바랜 종이빛 */
+.hof-ss{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;margin:12px auto 0;padding:4px;border-radius:999px;background:rgba(10,16,26,.7);border:1px solid rgba(150,200,240,.32)}
+.hof-ss button{padding:6px 16px;border-radius:999px;font:700 12.5px var(--font-ui);color:#9fb3c4;background:none;border:0;white-space:nowrap}
+.hof-ss button:hover{color:#dff1ff}
+.hof-ss button[aria-selected="true"]{color:#0c1622;background:linear-gradient(180deg,#e8f6ff,#a9d4f2)}
+.hof-ss button[data-s="pre"][aria-selected="true"]{color:#1d1810;background:linear-gradient(180deg,#e6dcc6,#b9a988)}
+.hof-ss+.hof-vw{margin-top:8px}
+#hof.pre .hc{filter:saturate(.7)}
+.hof-note.pre{flex-basis:100%;margin:0 0 8px;color:#b9a988}
+@media (pointer:coarse){.hof-ss button{padding:9px 16px}}
+@media (max-width:600px){#hof .hof-ss{margin-top:8px}.hof-ss button{font-size:12px;padding:6px 13px}}

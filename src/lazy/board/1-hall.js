@@ -25,26 +25,32 @@ function lbView(){const d=LB.data;if(!d||LB.diff==='전체')return d;
   const f=a=>(a||[]).filter(r=>r.diff===LB.diff);return Object.assign({},d,{top:f(d.top),longest:f(d.longest),recent:f(d.recent)});}
 function lbAgo(t){const d=(Date.now()-new Date(t).getTime())/1000;if(!isFinite(d))return '';if(d<60)return '방금';if(d<3600)return Math.floor(d/60)+'분 전';if(d<86400)return Math.floor(d/3600)+'시간 전';
   const x=new Date(t);return (x.getMonth()+1)+'월 '+x.getDate()+'일';}
-function lbJsonp(){return new Promise((res,rej)=>{const cb='__lbg'+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement('script');
+function lbJsonp(q){q=q||'';return new Promise((res,rej)=>{const cb='__lbg'+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement('script');
   // 늦게 온 응답이 없는 함수를 불러 오류가 나지 않게, 끝나면 빈 함수로 바꿔 두었다가 1분 뒤에 지운다
   const done=()=>{clearTimeout(to);window[cb]=()=>{};setTimeout(()=>{try{delete window[cb];}catch(e){window[cb]=undefined;}},60000);s.remove();};
   const to=setTimeout(()=>{done();rej(new Error('시간 초과'));},25000);
   window[cb]=d=>{done();res(d);};s.onerror=()=>{done();rej(new Error('연결 실패'));};
-  s.src=SHEET_URL+'?callback='+cb+'&t='+Date.now();document.head.appendChild(s);});}
-function lbFetch(){let ab=null,tm=0;try{ab=new AbortController();tm=setTimeout(()=>ab.abort(),12000);}catch(e){}
-  return fetch(SHEET_URL+'?t='+Date.now(),{cache:'no-store',signal:ab?ab.signal:undefined}).then(r=>{clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).catch(()=>{clearTimeout(tm);return lbJsonp();});}
+  s.src=SHEET_URL+'?callback='+cb+q+'&t='+Date.now();document.head.appendChild(s);});}
+// pre: 겨울 에디션 전의 지난 기록(서버 v29 doGet ?s=pre)
+function lbFetch(pre){const q=pre?'&s=pre':'';let ab=null,tm=0;try{ab=new AbortController();tm=setTimeout(()=>ab.abort(),12000);}catch(e){}
+  return fetch(SHEET_URL+'?t='+Date.now()+q,{cache:'no-store',signal:ab?ab.signal:undefined}).then(r=>{clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).catch(()=>{clearTimeout(tm);return lbJsonp(q);});}
 
 /* ---------- 게임 안 명예의 전당: 스포츠 기록실 형식 ----------
    가운데 큰 카드가 커리어 점수 순위(1위는 메달·초상·닉네임·학교·지도자·점수를 크게, 2위부터는 한 줄씩),
    양옆 카드는 부문별 순위(최장 집권·최다 연임·학교 평균·최다 업적·최고 지지율·무대별 최고). 웹 리더보드(leaderboard.html)는 '전체 순위'로 따로 연다. */
-const HOF={d:null,diff:'',timer:0,back:null,id:'',nick:'',busy:false,err:'',sig:'',vw:'car'};
+/* 시즌(v6.5): 지금은 「겨울 에디션」. 그 전 기록은 지우지 않고 「지난 기록」으로 따로 본다(HOF.dp, 한 번만 받는다 · 15초 갱신 없음).
+   HOF.ss: 'cur' 겨울 에디션 · 'pre' 지난 기록. 내 순위 · 실시간 표시는 겨울 에디션에서만 */
+const HOF={d:null,dp:null,ss:'cur',diff:'',timer:0,back:null,id:'',nick:'',busy:false,pbusy:false,err:'',sig:'',vw:'car'};
+const hofD=()=>HOF.ss==='pre'?HOF.dp:HOF.d;
+const HOF_SS=[{k:'cur',t:'❄️ 겨울 에디션'},{k:'pre',t:'지난 기록'}];
 function openBoard(o){o=o||{};if(IN_ART)return artBoard(o);hofClose();lbeClose();window.scrollTo(0,0);
-  HOF.back=o.back||home;HOF.id=o.id||'';HOF.nick=o.nick||'';HOF.diff=o.diff||(DIFF[dif]&&DIFF[dif].n)||'보통';HOF.sig='';if(o.vw)HOF.vw=o.vw;
+  HOF.back=o.back||home;HOF.id=o.id||'';HOF.nick=o.nick||'';HOF.diff=o.diff||(DIFF[dif]&&DIFF[dif].n)||'보통';HOF.sig='';HOF.ss=o.ss||'cur';if(o.vw)HOF.vw=o.vw;
   const w=document.createElement('div');w.id='hof';w.className='lbfs hof';w.setAttribute('role','dialog');w.setAttribute('aria-label','명예의 전당');
   w.innerHTML='<canvas class="gx-bg" aria-hidden="true"></canvas><div class="hof-in">'+
     '<header class="hof-top"><button class="hof-back" id="hofBack">← 돌아가기</button>'+
-    '<div class="hof-ttl"><span class="hof-k">HALL OF FAME</span><h1>명예의 전당</h1></div>'+
+    '<div class="hof-ttl"><span class="hof-k">HALL OF FAME · WINTER EDITION</span><h1>명예의 전당</h1></div>'+
     '<div class="hof-r"><span id="hofLive" class="hof-live"><i></i>불러오는 중</span><a id="hofAll" class="hof-all" target="_blank" rel="noopener">전체 순위 ↗</a></div></header>'+
+    '<div class="hof-ss" id="hofSs" role="tablist" aria-label="시즌">'+HOF_SS.map(x=>'<button type="button" role="tab" data-s="'+x.k+'" aria-selected="'+(HOF.ss===x.k)+'">'+x.t+'</button>').join('')+'</div>'+
     '<div class="hof-vw" id="hofVw" role="tablist" aria-label="순위 종류">'+HOF_VW.map(x=>'<button type="button" role="tab" data-v="'+x.k+'" aria-selected="'+(HOF.vw===x.k)+'">'+x.t+'</button>').join('')+'</div>'+
     '<div class="hof-dif" id="hofDif" role="group" aria-label="난이도">'+LB_DIFS.map(k=>'<button data-d="'+k+'" style="--dc:'+LB_DCOL[k]+'" aria-pressed="'+(HOF.diff===k)+'">'+k+'</button>').join('')+'</div>'+
     '<div id="hofTiles" class="hof-tiles"></div><div id="hofBody" class="hof-g">'+hofSkel()+'</div></div>';w.classList.toggle('arc-v',HOF.vw==='arc');
@@ -54,24 +60,35 @@ function openBoard(o){o=o||{};if(IN_ART)return artBoard(o);hofClose();lbeClose()
   w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();document.getElementById('hofBack').click();}});
   document.getElementById('hofDif').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b||b.dataset.d===HOF.diff)return;SFX.click();HOF.diff=b.dataset.d;
     document.querySelectorAll('#hofDif button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));all();HOF.sig='';hofRender();};
+  // 겨울 에디션 ↔ 지난 기록. 지난 기록은 처음 고를 때 한 번 받는다
+  document.getElementById('hofSs').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b||b.dataset.s===HOF.ss)return;SFX.click();HOF.ss=b.dataset.s;
+    document.querySelectorAll('#hofSs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));w.classList.toggle('pre',HOF.ss==='pre');HOF.sig='';
+    if(hofD())hofRender();else{const g=document.getElementById('hofBody');if(g){g.className='hof-g'+(HOF.vw==='arc'?' mg':'');g.innerHTML=hofSkel();}document.getElementById('hofTiles').innerHTML='';hofLive();if(HOF.ss==='pre')hofLoadPre();}};
   // 대통령 순위 ↔ 미니게임 순위. 미니게임 순위는 난이도와 상관없어 난이도 버튼 · 통계 줄을 숨긴다
   document.getElementById('hofVw').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===HOF.vw)return;SFX.click();HOF.vw=b.dataset.v;
     document.querySelectorAll('#hofVw button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));w.classList.toggle('arc-v',HOF.vw==='arc');
-    const g=document.getElementById('hofBody');HOF.sig='';if(HOF.d)hofRender();else if(g){g.className='hof-g'+(HOF.vw==='arc'?' mg':'');g.innerHTML=hofSkel();}};
+    const g=document.getElementById('hofBody');HOF.sig='';if(hofD())hofRender();else if(g){g.className='hof-g'+(HOF.vw==='arc'?' mg':'');g.innerHTML=hofSkel();}};
   setTimeout(()=>{const b=document.getElementById('hofBack');if(b)b.focus({preventScroll:true});},50);
-  if(HOF.d)hofRender();hofLoad();}
+  w.classList.toggle('pre',HOF.ss==='pre');if(hofD())hofRender();hofLoad();if(HOF.ss==='pre'&&!HOF.dp)hofLoadPre();}
+// 지난 기록(겨울 에디션 전): 한 번 받아 두고 다시 받지 않는다
+function hofLoadPre(){if(HOF.pbusy||HOF.dp)return;HOF.pbusy=true;
+  lbFetch(true).then(d=>{if(!d||!Array.isArray(d.top))throw new Error('형식이 다른 응답');HOF.dp=d;if(HOF.ss==='pre'){HOF.sig='';hofRender();}})
+  .catch(e=>{if(HOF.ss!=='pre')return;const b=document.getElementById('hofBody');if(b)b.innerHTML='<div class="hc hof-main hc-empty" style="grid-column:1/-1">지난 기록을 불러오지 못했어요.<br><small>인터넷 연결을 확인해 주세요. ('+lbEsc((e&&e.message)||String(e))+')</small><br><button id="hofRetryP" style="margin-top:10px">다시 시도</button></div>';
+      const r=document.getElementById('hofRetryP');if(r)r.onclick=()=>{SFX.click();hofLoadPre();};})
+  .finally(()=>{HOF.pbusy=false;});}
 function hofClose(){clearTimeout(HOF.timer);const w=document.getElementById('hof');if(w){w.remove();document.body.style.overflow='';}}
 function hofLoad(){if(HOF.busy||!document.getElementById('hof'))return;HOF.busy=true;
-  lbFetch().then(d=>{if(!d||!Array.isArray(d.top))throw new Error('형식이 다른 응답');HOF.err='';HOF.d=d;hofRender();})
-  .catch(e=>{HOF.err=(e&&e.message)||String(e);hofLive();if(!HOF.d){const b=document.getElementById('hofBody');if(b)b.innerHTML='<div class="hc hof-main hc-empty" style="grid-column:1/-1">기록을 불러오지 못했어요.<br><small>인터넷 연결을 확인해 주세요. ('+lbEsc(HOF.err)+')</small><br><button id="hofRetry" class="hof-back" style="margin-top:12px">다시 시도</button></div>';
+  lbFetch().then(d=>{if(!d||!Array.isArray(d.top))throw new Error('형식이 다른 응답');HOF.err='';HOF.d=d;if(HOF.ss==='cur')hofRender();else hofLive();})
+  .catch(e=>{HOF.err=(e&&e.message)||String(e);hofLive();if(!HOF.d&&HOF.ss==='cur'){const b=document.getElementById('hofBody');if(b)b.innerHTML='<div class="hc hof-main hc-empty" style="grid-column:1/-1">기록을 불러오지 못했어요.<br><small>인터넷 연결을 확인해 주세요. ('+lbEsc(HOF.err)+')</small><br><button id="hofRetry" class="hof-back" style="margin-top:12px">다시 시도</button></div>';
       const r=document.getElementById('hofRetry');if(r)r.onclick=()=>{SFX.click();hofLoad();};}})
   .finally(()=>{HOF.busy=false;clearTimeout(HOF.timer);if(document.getElementById('hof')){const wait=HOF.id&&HOF.d&&(HOF.d.order||[]).indexOf(HOF.id)<0;const poll=()=>{if(!document.getElementById('hof'))return;if(document.hidden){HOF.timer=setTimeout(poll,5000);return;}hofLoad();};HOF.timer=setTimeout(poll,wait?5000:15000);}});}
 function hofLive(){const el=document.getElementById('hofLive');if(!el)return;
+  if(HOF.ss==='pre'){const to=HOF.dp&&HOF.dp.season&&HOF.dp.season.to?new Date(HOF.dp.season.to):null;el.innerHTML='<i class="off"></i>보관된 기록'+(to?' · ~'+(to.getMonth()+1)+'월 '+to.getDate()+'일':'');return;}
   if(HOF.err)el.innerHTML='<i class="off"></i>'+(HOF.d?'다시 연결하는 중':'연결이 안 돼요');
   else{const u=HOF.d&&HOF.d.updated?new Date(HOF.d.updated):new Date();el.innerHTML='<i></i>LIVE · '+u.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});}}
 function hofSkel(){if(HOF.vw==='arc')return HOF_ARC.map(()=>'<div class="hc hc-sk mg"></div>').join('');return '<div class="hc hof-main hc-sk big" style="grid-area:M"></div>'+'abcdefgh'.split('').map(a=>'<div class="hc hc-sk" style="grid-area:'+a+'"></div>').join('');}
 // 지금 난이도의 묶음. 예전 스크립트라 부문별 순위(cards)가 없으면 받은 목록으로 만든다.
-function hofView(){const d=HOF.d;if(!d)return null;const f=a=>(a||[]).filter(r=>r.diff===HOF.diff);
+function hofView(){const d=hofD();if(!d)return null;const f=a=>(a||[]).filter(r=>r.diff===HOF.diff);
   const v=HOF.diff==='전체'?d:d.byDiff?(d.byDiff[HOF.diff]||{careers:0,players:0,top:[],longest:[],recent:[],order:[],stats:{}}):Object.assign({},d,{top:f(d.top),longest:f(d.longest),recent:f(d.recent),cards:null});
   if(v.cards)return v;const pool={};[].concat(v.top||[],v.longest||[],v.recent||[]).forEach(r=>{if(!pool[r.nick]||pool[r.nick].score<r.score)pool[r.nick]=r;});
   const L=Object.keys(pool).map(k=>pool[k]),srt=f=>L.slice().sort(f).slice(0,5);
@@ -91,7 +108,7 @@ const HOF_FACE=['세종','태조 이성계','태종','영조','정조','광개�
 const hofWho=r=>String(r.nick||'').trim()+'|'+String(r.school||'').trim();
 const hofHash=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>15;h=Math.imul(h,2246822507);return (h^h>>>13)>>>0;};
 let HOF_FM={d:null,m:{}};
-function hofFaces(){const d=HOF.d;if(HOF_FM.d===d)return HOF_FM.m;const F=HOF_FACE.filter(n=>PFS[n]),N=F.length,K=new Set(),m={},used=new Set();
+function hofFaces(){const d=hofD();if(HOF_FM.d===d)return HOF_FM.m;const F=HOF_FACE.filter(n=>PFS[n]),N=F.length,K=new Set(),m={},used=new Set();
   // 받은 기록 전체(난이도별 · 부문별 · 미니게임)에서 사람을 모은다
   const walk=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(walk);return;}if(typeof o.nick==='string'&&!hofAnon(o.nick))K.add(hofWho(o));for(const k in o)if(o[k]&&typeof o[k]==='object')walk(o[k]);};walk(d);
   [...K].sort((a,b)=>hofHash(a)-hofHash(b)||(a<b?-1:a>b?1:0)).forEach(k=>{let i=hofHash(k)%N;if(used.size<N)while(used.has(i))i=(i+1)%N;used.add(i);m[k]=F[i];});
@@ -112,20 +129,20 @@ function hofCard(o){const L=o.list||[],main=!!o.main,big=main||!!o.hero;
   if(o.more)h+='<a class="hc-more" href="'+o.more+'" target="_blank" rel="noopener">더보기</a>';
   return h+'</section>';}
 function hofRender(){const v=hofView(),body=document.getElementById('hofBody');hofLive();if(!v||!body)return;
-  const sig=HOF.vw+'|'+HOF.diff+'|'+JSON.stringify(v)+'|'+JSON.stringify((HOF.d&&HOF.d.arcade)||{});if(sig===HOF.sig)return;const first=!HOF.sig;HOF.sig=sig;
+  const D=hofD(),pre=HOF.ss==='pre',sig=HOF.ss+'|'+HOF.vw+'|'+HOF.diff+'|'+JSON.stringify(v)+'|'+JSON.stringify((D&&D.arcade)||{});if(sig===HOF.sig)return;const first=!HOF.sig;HOF.sig=sig;
   body.className='hof-g'+(HOF.vw==='arc'?' mg':'')+(first?'':' still');
-  if(HOF.vw==='arc'){document.getElementById('hofTiles').innerHTML='<p class="hof-note">난이도와 상관없이 게임마다 순위 하나 · 한 사람은 가장 좋은 기록 하나만</p>';
+  if(HOF.vw==='arc'){document.getElementById('hofTiles').innerHTML='<p class="hof-note">'+(pre?'겨울 에디션 전의 보관된 기록 · ':'❄️ 겨울 에디션 · ')+'난이도와 상관없이 게임마다 순위 하나 · 한 사람은 가장 좋은 기록 하나만</p>';
     body.innerHTML=HOF_ARC.map(hofMgCard).join('');return;}
   const C=v.cards||{},E=lbEsc,num=x=>Number(x||0).toLocaleString('ko-KR');
   const who=r=>[r.school,r.leader].filter(Boolean).map(E).join(' · ')||'&nbsp;';
   const P=(r,val,s)=>({n:E(r.nick),s:s!=null?s:who(r),v:val,a:portrait(r.leader,main?120:40)||hofFace(r,main?120:40),me:!!HOF.id&&r.id===HOF.id});let main=false;
   const s=v.stats||{},tile=(k,x)=>'<div><span>'+k+'</span><b>'+x+'</b></div>';
-  document.getElementById('hofTiles').innerHTML=tile('지나간 인생',num(v.careers))+tile('참가자',num(v.players))+tile('평균 임기',(s.avgTerms||0)+'선')+tile('2선 이상',(s.reelectRate||0)+'%')+tile('개헌한 비율',(s.amendRate||0)+'%');
+  document.getElementById('hofTiles').innerHTML=(pre?'<p class="hof-note pre">겨울 에디션 전까지의 기록이에요. 보관만 하고 더는 바뀌지 않아요.</p>':'')+tile('지나간 인생',num(v.careers))+tile('참가자',num(v.players))+tile('평균 임기',(s.avgTerms||0)+'선')+tile('2선 이상',(s.reelectRate||0)+'%')+tile('개헌한 비율',(s.amendRate||0)+'%');
   // 내 순위: 이번 커리어가 몇 위인지, 1위까지 몇 점 남았는지
-  let me='';if(HOF.id){const rk=(v.order||[]).indexOf(HOF.id)+1,top=(v.top||[])[0],mine=[].concat(v.top||[],v.recent||[]).find(r=>r.id===HOF.id);
+  let me='';if(HOF.id&&!pre){const rk=(v.order||[]).indexOf(HOF.id)+1,top=(v.top||[])[0],mine=[].concat(v.top||[],v.recent||[]).find(r=>r.id===HOF.id);
     me='<div class="hc-me">'+(rk?'<span>'+E(HOF.nick||'내')+' · 이번 커리어</span><b>'+rk+'위</b><span>'+(rk===1?'지금 1위':top&&mine?'1위까지 '+num(top.score-mine.score)+'점':'')+'</span>':'<span>방금 끝낸 커리어를 반영하는 중이에요</span>')+'</div>';}
   const dq=encodeURIComponent(HOF.diff);
-  main=true;const mainCard=hofCard({main:true,i:0,ga:'M',t:'커리어 점수',u:(HOF.diff==='전체'?'전체':HOF.diff)+' · 상위 10',list:v.top,me:me,n:10,more:'leaderboard.html?diff='+dq,empty:'아직 기록이 없어요. 첫 번째 대통령이 되어 보세요.',it:r=>P(r,num(r.score)+'<small>점</small>')});
+  main=true;const mainCard=hofCard({main:true,i:0,ga:'M',t:'커리어 점수',u:(HOF.diff==='전체'?'전체':HOF.diff)+' · 상위 10',list:v.top,me:me,n:10,more:'leaderboard.html?diff='+dq,empty:pre?'이 난이도의 지난 기록이 없어요.':'❄️ 겨울 에디션이 막 시작됐어요. 첫 번째 대통령이 되어 보세요.',it:r=>P(r,num(r.score)+'<small>점</small>')});
   main=false;
   // 화면 격자: 넓으면 [최장 집권 · 최다 연임 | 커리어 점수 | 최고 지지율 · 미니게임 순위] / [학교 · 최다 업적 | 〃 | 무대별 · 〃] — 오른쪽 끝 칸이 미니게임 순위(두 줄 높이)
   const left=hofCard({i:1,ga:'a',t:'최장 집권',u:'재임 기간',list:v.longest,it:r=>P(r,r.years+'<small>년</small>')})+
@@ -140,7 +157,7 @@ function hofRender(){const v=hofView(),body=document.getElementById('hofBody');h
 // 미니게임 순위(따로 보는 화면): 일곱 순위(출근길은 보통 · 지옥 둘)를 한 화면에 나란히. 카드마다 1위를 크게(메달 · 얼굴 · 이름 · 학교 · 기록), 2~5위는 한 줄씩. 얼굴은 hofFace(사람마다 지도자 하나). 순위는 난이도와 상관없이 하나다
 const HOF_VW=[{k:'car',t:'대통령 순위'},{k:'arc',t:'미니게임 순위'}];
 const HOF_ARC=[{k:'zg',t:'방역선',u:'좀비 서바이벌 · 최고 점수',c:'#e0604f',empty:'아직 해가 뜬 기록이 없어요'},{k:'sail',t:'대항해',u:'폭풍 해협 · 최단 기록',c:'#4a9bd6',empty:'아직 돌아온 배가 없어요'},{k:'star',t:'별똥별',u:'밤하늘 서바이벌 · 최고 점수',c:'#9b8cff',empty:'아직 하늘을 난 별이 없어요'},{k:'qx',t:'격리 탈출',u:'깬 단계 → 적은 감염 → 짧은 시간',c:'#3fc38f',empty:'아직 병동을 빠져나온 대통령이 없어요'},{k:'cg',t:'출근길',u:'가장 멀리 간 칸',c:'#e3b341',empty:'아직 출근한 대통령이 없어요'},{k:'cgh',t:'출근길 지옥',u:'지옥 모드 · 가장 멀리 간 칸',c:'#e2553a',empty:'아직 지옥을 건넌 대통령이 없어요'},{k:'ax',t:'백신 점프',u:'가장 높이 오른 고도',c:'#4fcfb8',empty:'아직 뛰어오른 백신이 없어요'}];
-function hofMgCard(X,i){const A=(HOF.d&&HOF.d.arcade)||{},E=lbEsc,num=x=>Number(x||0).toLocaleString('ko-KR');
+function hofMgCard(X,i){const D=hofD(),A=(D&&D.arcade)||{},E=lbEsc,num=x=>Number(x||0).toLocaleString('ko-KR');
   const mmss=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
   return hofCard({i:i,cls:'mg',ac:X.c,t:X.t,u:X.u,list:(A[X.k]||[]).slice(0,5),hero:true,n:5,fill:true,empty:X.empty,
     it:r=>({n:E(r.nick),s:[r.school,r.detail].filter(Boolean).map(E).join(' · ')||'&nbsp;',v:X.k==='sail'?mmss(r.sec):X.k==='qx'?(r.win?'완주':Math.floor(r.score/1000)+'<small>단계</small>'):X.k==='cg'||X.k==='cgh'?num(r.score)+'<small>칸</small>':X.k==='ax'?num(r.score)+'<small>m</small>':num(r.score)+'<small>점</small>',a:hofFace(r,96),me:false})});}

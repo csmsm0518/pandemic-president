@@ -6,7 +6,7 @@
    철이 지나면 아무것도 하지 않아 예전 화면 그대로다. */
 const xmasOn=()=>{try{return lvDec();}catch(e){return false;}};
 // 화면을 다 덮는 미니게임이 떠 있는가(함수 선언이라 앞 파일 24-home-menu에서도 쓴다)
-function fsBusy(){return !!document.querySelector('#cg,#ax,#qx,#sl,#ss,.sl,.ss,#stut,.zge,#woBg');}
+function fsBusy(){return !!document.querySelector('#cg,#ax,#gift,#qx,#sl,#ss,.sl,.ss,#stut,.zge,#woBg');}
 const xmasBusy=()=>fsBusy()||document.hidden;
 function xmasInit(){if(!xmasOn()||document.querySelector('.xm-snow'))return;document.documentElement.classList.add('xmas');
   const L=document.createElement('div');L.className='xm-lights';L.setAttribute('aria-hidden','true');

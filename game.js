@@ -1,6 +1,6 @@
 (function(){
 // ---- build.py가 만든 부분: 나중에 받는 조각 목록과 대신 부르기 함수 ----
-const LZ_M={"ax":{"v":"53f20e1768","h":"66055d422f604e45"},"battle":{"v":"5091c4c035","h":"583d39cea0053431"},"board":{"v":"02a1fd05a2","h":"a45d6705f7eda7a2"},"boxes":{"v":"0fe9b756e6","h":"6fd8c675ca1ca3d1"},"card":{"v":"4981c66d1a","h":"a257e20e220711ff"},"cg":{"v":"4dc0f38789","h":"0d81e3d55759c244"},"dex":{"v":"a834d42e11","h":"214b42847560de78"},"door":{"v":"acd525c76c","h":"4123f1bd0908ccb2"},"games":{"v":"6e3015005f","h":"2a42364cfdb4cdc4"},"guide":{"v":"f2406bd47f","h":"58269006748ccbe1"},"kgmini":{"v":"a76f52ebb4","h":"1339da7fa64770f4"},"qx":{"v":"b59a54b3ea","h":"a5dfdc9a8a91b253"},"sail":{"v":"e68228f6a5","h":"fabef0df44876102"},"slash":{"v":"6ffa7378ae","h":"4b76daa2db3d1f88"},"sports":{"v":"3e30038205","h":"257c8e93f5afb085"},"star":{"v":"16e14bc385","h":"54b1caa09053fe5f"},"wcurl":{"v":"a6c71124bb","h":"cde6281585382b34"},"whockey":{"v":"ad91f3fb16","h":"40f8ee705abddfb8"},"wjump":{"v":"b76e628a74","h":"051fb590c1646b11"},"wskate":{"v":"6d0ed6ce3a","h":"a407b9cdb8bc3715"}};
+const LZ_M={"ax":{"v":"53f20e1768","h":"66055d422f604e45"},"battle":{"v":"c74697ecf1","h":"e3274de5b98553c3"},"board":{"v":"d164bab3a2","h":"7d9d02b1eb9bdaae"},"boxes":{"v":"0fe9b756e6","h":"6fd8c675ca1ca3d1"},"card":{"v":"4981c66d1a","h":"a257e20e220711ff"},"cg":{"v":"4dc0f38789","h":"0d81e3d55759c244"},"dex":{"v":"a834d42e11","h":"214b42847560de78"},"door":{"v":"acd525c76c","h":"4123f1bd0908ccb2"},"games":{"v":"6e3015005f","h":"2a42364cfdb4cdc4"},"gift":{"v":"d50485d186","h":"81ce9356d5c45f7d"},"guide":{"v":"f2406bd47f","h":"58269006748ccbe1"},"kgmini":{"v":"a76f52ebb4","h":"1339da7fa64770f4"},"qx":{"v":"b59a54b3ea","h":"a5dfdc9a8a91b253"},"sail":{"v":"e68228f6a5","h":"fabef0df44876102"},"slash":{"v":"6ffa7378ae","h":"4b76daa2db3d1f88"},"sports":{"v":"3e30038205","h":"257c8e93f5afb085"},"star":{"v":"16e14bc385","h":"54b1caa09053fe5f"},"wcurl":{"v":"a6c71124bb","h":"cde6281585382b34"},"whockey":{"v":"ad91f3fb16","h":"40f8ee705abddfb8"},"wjump":{"v":"b76e628a74","h":"051fb590c1646b11"},"wskate":{"v":"6d0ed6ce3a","h":"a407b9cdb8bc3715"}};
 function axOpen(){return lzCall('ax','axOpen',arguments);}
 function btOpen(){return lzCall('battle','btOpen',arguments);}
 function btFinish(){return lzCall('battle','btFinish',arguments);}
@@ -16,6 +16,7 @@ function simWar(){return lzCall('games','simWar',arguments);}
 function mgMoon(){return lzCall('games','mgMoon',arguments);}
 function simMoon(){return lzCall('games','simMoon',arguments);}
 function debateRun(){return lzCall('games','debateRun',arguments);}
+function giftOpen(){return lzCall('gift','giftOpen',arguments);}
 function guide(){return lzCall('guide','guide',arguments);}
 function kgMini(){return lzCall('kgmini','kgMini',arguments);}
 function qxOpen(){return lzCall('qx','qxOpen',arguments);}
@@ -1405,7 +1406,7 @@ const cnHidden=n=>!!CN_HID[n];
 // 그해 연말에 찾아오는 만남 하나(없으면 null). 한 사람당 커리어에 한 번.
 function cnEnc(){const H=CAR.hid=CAR.hid||{},here=n=>CN_HID[n].camps.indexOf(CP.id)>=0&&H[n]!=='done';
   // 황희: 한 사람을 5년 넘게 곁에 둔 뒤
-  if(here('황희')){const s=CAR.cn.findIndex(i=>i!=null&&CN[i].t<4&&(CAR.cnMeta[i]||{}).y>=5);if(s>=0)return {n:'황희',kind:'evolve',s:s};}
+  if(here('황희')){const s=CAR.cn.findIndex(i=>i!=null&&CN[i].t<4&&(CAR.cnMeta[i]||{}).y>=5);if(s>=0)return {n:'황희',kind:'evolve',s:s,i0:CAR.cn[s]};}
   // 제갈량: 이미 찾아가기 시작했다면 그다음 걸음
   if(here('제갈량')&&H['제갈량']>0&&Math.random()<.7)return {n:'제갈량',kind:'visit',step:H['제갈량']};
   const L=Object.keys(CN_HID).filter(n=>here(n)&&!CN_HID[n].evolve&&!(H[n]>0)&&(()=>{try{return CN_HID[n].c();}catch(e){return false;}})()).sort(()=>Math.random()-.5);
@@ -1499,7 +1500,8 @@ function council(go){dcSeed('council');window.scrollTo(0,0);const RL=roleOf(),no
       '<div class="cn-enc-w"><span class="cn-q-mark">?</span>'+X.who+'</div>'+
       (enc.kind==='visit'&&!last?'<div class="cn-b"><button class="cn-btn pick" data-enc="visit">찾아간다 (지지율 −2)</button><button class="cn-btn" data-enc="skip">돌아선다 (처음부터 다시)</button></div>':
        sl(enc.kind==='visit'?'visitjoin':'join')+'<div class="cn-b"><button class="cn-btn" data-enc="skip">부르지 않는다</button></div>')+'</div>';};
-  const draw=()=>{const slot=s=>{const i=CAR.cn[s];return i==null?'<div class="cn cn-empty"><div class="cn-x"><b>빈 자리</b><div class="cn-s">아래 후보 중에서 '+RL.n+'을 임명하세요.</div></div></div>':
+  const draw=()=>{if(enc&&enc.kind==='evolve'&&CAR.cn[enc.s]!==enc.i0)enc=null;   // 천거하던 참모를 해임 · 교체했으면 그 만남은 접는다
+    const slot=s=>{const i=CAR.cn[s];return i==null?'<div class="cn cn-empty"><div class="cn-x"><b>빈 자리</b><div class="cn-s">아래 후보 중에서 '+RL.n+'을 임명하세요.</div></div></div>':
       cnCard(CN[i],'<div class="cn-b"><button data-fire="'+s+'" class="cn-btn">'+(arm===s?'한 번 더 누르면 해임'+(CN[i].t>=3?' (지지율 −1)':''):'해임')+'</button></div>');};
     // 세로 화면: 지금의 참모는 두 칸으로 나란히, 후보는 옆으로 넘기는 카드, 시작 버튼은 아래 고정(pfit)
     const PO=isP();
@@ -1513,6 +1515,7 @@ function council(go){dcSeed('council');window.scrollTo(0,0);const RL=roleOf(),no
     R.querySelectorAll('[data-fire]').forEach(b=>b.onclick=()=>{const s=+b.dataset.fire;if(arm!==s){SFX.click();arm=s;return draw();}SFX.fire();
       const c=CN[CAR.cn[s]];if(c.t>=3)S.a=cl(S.a-1);CAR.cnGone.add(c.i);CAR.cnLog.push(CAR.term+'기 '+y+'년 해임: '+c.n);CAR.cn[s]=null;arm=-1;draw();});
     R.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{SFX.coin();const [j,s]=b.dataset.ap.split(',').map(Number),x=cands[j],old=CAR.cn[s];
+      if(CAR.cn.indexOf(x.c.i)>=0){cands.splice(j,1);arm=-1;return draw();}   // 비상소집으로 이미 앉힌 사람이면 두 자리에 앉히지 않는다
       if(old!=null){const o=CN[old];if(o.t>=3)S.a=cl(S.a-1);CAR.cnGone.add(o.i);}
       CAR.cn[s]=x.c.i;CAR.cnMeta[x.c.i]={miss:0};CAR.cnLog.push(CAR.term+'기 '+y+'년 임명: '+x.c.n+'(★'+x.c.t+' '+CN_DOM[x.c.d].n+')'+(old!=null?' ← '+CN[old].n:''));
       cands.splice(j,1);arm=-1;draw();});
@@ -5987,7 +5990,22 @@ const CP_ART=(()=>{const sv=(id,b,w)=>'<svg viewBox="0 0 '+(w||300)+' 600" prese
     '<path d="M0-19Q3-15 6-19" fill="none" stroke-width="2"/></g>'+
     '<path d="M160 398V424M151 407L160 398L169 407" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>';
   const ax=sv('a',at+fold('a'));
-  return {kr:kr,usa:usa,joseon:jo,zombie:zb,sail:sa,star:st,qx:qx,cg:cg,ax:ax};})();
+  // 산타 대통령의 선물 배달(겨울 이벤트): 깊은 밤하늘의 큰 달 앞을 나는 썰매, 눈 덮인 지붕과 굴뚝, 떨어지는 선물
+  let gt='<defs><linearGradient id="cpfxs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".65" stop-color="#1c2a60"/><stop offset="1" stop-color="#2c3a78"/></linearGradient></defs>'+
+    '<rect width="300" height="600" fill="url(#cpfxs)"/><circle cx="196" cy="150" r="78" fill="#fff6d6" opacity=".14"/><circle cx="196" cy="150" r="54" fill="#fff4d2"/><circle cx="178" cy="140" r="9" fill="#e6dcbc"/><circle cx="212" cy="168" r="6" fill="#e6dcbc"/>';
+  [[30,60],[80,110],[260,70],[40,250],[270,280],[120,40],[230,330],[60,360]].forEach(p=>{gt+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2" fill="#fff" opacity=".8"/>';});
+  gt+='<g transform="translate(150 160) rotate(-8)"><path d="M-62 18H30Q50 18 46 0" stroke="#e8c25a" stroke-width="4" fill="none"/><path d="M-60-14L26-8Q38 14 20 14H-52Q-70 6-60-14Z" fill="#c8302c" stroke="#e8c25a" stroke-width="2.5"/>'+
+    '<ellipse cx="-44" cy="-26" rx="18" ry="16" fill="#8a6a42"/><rect x="-14" y="-40" width="22" height="28" rx="6" fill="#24345e"/><circle cx="-3" cy="-50" r="11" fill="#f2c9a0"/><path d="M-15-55Q-2-80 18-68L10-56Z" fill="#d8322e"/><rect x="-16" y="-60" width="26" height="7" rx="3" fill="#fff"/><circle cx="19" cy="-67" r="4.5" fill="#fff"/>'+
+    '<path d="M30-10L72-24M30-10L120-30" stroke="#8a5a34" stroke-width="2"/><ellipse cx="80" cy="-22" rx="20" ry="10" fill="#8a5a34"/><ellipse cx="128" cy="-30" rx="20" ry="10" fill="#8a5a34"/><circle cx="152" cy="-38" r="5" fill="#ff3b3b"/><path d="M140-44L136-60L128-64M138-54L146-60M92-36L88-52L80-56" stroke="#d9c08a" stroke-width="2.5" fill="none"/></g>'+
+    '<g transform="translate(176 300) rotate(18)"><rect x="-13" y="-13" width="26" height="26" rx="3" fill="#3fa35f" stroke="#1b2238" stroke-width="2"/><rect x="-2.5" y="-13" width="5" height="26" fill="#ffe0e6"/><rect x="-13" y="-2.5" width="26" height="5" fill="#ffe0e6"/></g>'+
+    '<g transform="translate(206 372) rotate(-12)"><rect x="-12" y="-12" width="24" height="24" rx="3" fill="#ffd34d" stroke="#1b2238" stroke-width="2"/><rect x="-2.5" y="-12" width="5" height="24" fill="#c9901e"/><rect x="-12" y="-2.5" width="24" height="5" fill="#c9901e"/></g>'+
+    '<rect x="196" y="400" width="34" height="70" fill="#8a3a30"/><rect x="190" y="396" width="46" height="10" fill="#f4f8ff"/>'+
+    '<path d="M-20 520L60 440L140 520Z" fill="#8c2f27"/><path d="M120 540L220 430L320 540Z" fill="#3f5f86"/><path d="M-20 522L60 442L140 522L128 512L60 452L-8 512Z" fill="#f4f8ff"/><path d="M120 542L220 432L320 542L308 532L220 444L132 532Z" fill="#f4f8ff"/>'+
+    '<rect x="0" y="520" width="120" height="80" fill="#b5453a"/><rect x="134" y="540" width="166" height="60" fill="#5b7fa8"/><rect x="22" y="540" width="26" height="22" fill="#ffd98a"/><rect x="70" y="540" width="26" height="22" fill="#ffd98a"/><rect x="170" y="556" width="26" height="22" fill="#ffd98a"/><rect x="240" y="556" width="26" height="22" fill="#2a3150"/>';
+  ['#ff5a5a','#5aff8a','#ffd34d','#6ab8ff','#ff5a5a','#5aff8a','#ffd34d'].forEach((c,i)=>{gt+='<circle cx="'+(140+i*24)+'" cy="'+(540-(i<4?i*24:(6-i)*24)+6)+'" r="4" fill="'+c+'"/>';});
+  [[20,200],[90,280],[250,240],[40,420],[150,470],[280,410],[110,380]].forEach(p=>{gt+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#fff" opacity=".9"/>';});
+  const gift=sv('x',gt+fold('x'));
+  return {kr:kr,usa:usa,joseon:jo,zombie:zb,sail:sa,star:st,qx:qx,cg:cg,ax:ax,gift:gift};})();
 // 비밀 모드 「대항해」: 나라가 아니라 따로 노는 레이스라 CAMPS에 넣지 않고, 열렸으면 무대 고르기 맨 끝에 판 하나로 붙인다
 const SAIL_CP={tag:'비밀 모드',n:'대항해',sub:'폭풍을 뚫고 섬마을로 · 시간과의 레이스',intro:'백신이 상하기 전에 폭풍 해협을 뚫고 섬마을 세 곳을 지나 달려라. 암초를 스치면 시간이 붙고, 부딪히면 배가 상한다.'};
 // 새 게임 화면 위쪽의 탭 둘: 나라 고르기(무대) · 미니게임. 미니게임은 메인 메뉴가 아니라 여기서 연다
@@ -6023,8 +6041,11 @@ const MINI=[
   {id:'cg',tag:'끝없는 길 건너기',n:'대통령 출근길',sub:'차도 · 한강 · 철길을 건너 출근',intro:'한 칸씩 깡충 뛰어 차도와 한강, 철길을 건넌다. 머뭇거리면 뒤에서 <b>기자단</b>이 따라잡는다. 멀리 갈수록 높은 기록.',
    h:'기록 보관소에 적힌 이름을 거듭 부르면 출근 시간이 된다.',rec:()=>{const m=MEM.cg;return m&&m.v===1&&m.best?'최고 '+m.best+'칸 · 출근 '+(m.runs||0)+'번':'';},open:()=>cgOpen(stepMini)},
   {id:'ax',tag:'구름 밟고 위로',n:'백신 점프',sub:'꼬마 백신 「백이」, 하늘 끝까지',intro:'통통 튀는 꼬마 백신을 <b>기울여서</b>(컴퓨터는 ← →) 구름에서 구름으로. 바이러스와 가시를 피하고 물약 · 로켓을 챙겨 더 높이.',
-   h:'메인 화면을 좌우로 번갈아 흔들면 백신이 튀어 오른다.',rec:()=>{const m=MEM.ax;return m&&m.v===2&&m.best?'최고 '+m.best+'m · 도전 '+(m.runs||0)+'번':'';},open:()=>axOpen(stepMini)}];
-const miniSub=()=>'미니게임 '+MINI.length+'개 · 방역선 · 대항해 · 별똥별 · 격리 탈출 · 출근길 · 백신 점프';
+   h:'메인 화면을 좌우로 번갈아 흔들면 백신이 튀어 오른다.',rec:()=>{const m=MEM.ax;return m&&m.v===2&&m.best?'최고 '+m.best+'m · 도전 '+(m.runs||0)+'번':'';},open:()=>axOpen(stepMini)}].concat(gfSeason()?[
+  // 겨울 이벤트(gfSeason: 11/20 ~ 2월 말에만 보인다). ev 판은 우주복 조건(미니게임 모두 한 번씩)에 세지 않는다
+  {id:'gift',ev:1,tag:'겨울 이벤트',n:'산타 대통령의 선물 배달',sub:'굴뚝마다 선물을 쏙',intro:'썰매 위에서 <b>눌러서</b> 선물을 떨어뜨린다. 굴뚝보다 조금 먼저 놓아야 쏙. 연기 나는 굴뚝 · 드론 · 눈보라를 피해 새벽 6시까지.',
+   h:'',rec:()=>{const m=MEM.gift;return m&&m.v===1&&m.best?'최고 '+m.best.toLocaleString('ko-KR')+'점 · 새벽 완주 '+(m.dawn||0)+'번':'';},open:()=>giftOpen(stepMini)}]:[]);
+const miniSub=()=>'미니게임 '+MINI.length+'개 · '+(gfSeason()?'🎅 겨울 이벤트 「산타 배달」 · ':'')+'방역선 · 대항해 · 별똥별 · 격리 탈출 · 출근길 · 백신 점프';
 // 수영 금메달 선물을 받았는데 아직 대항해를 못 열었으면, 잠긴 대항해 칸에 여는 법을 그대로 적고 그 칸을 고르면 튜토리얼을 다시 연다
 const miniGift=x=>x.id==='sail'&&!!MEM.sailHint&&!eggOn('sail');
 function stepMini(){let k=Math.max(0,MINI.findIndex(x=>eggOn(x.id)));const n=MINI.filter(x=>eggOn(x.id)).length;
@@ -6169,7 +6190,7 @@ function svPut(a){for(let k=0;k<3;k++){try{localStorage.setItem(SAVES_KEY,JSON.s
 function svSave(at){if(!CAR||CAR.done||!S||!RUN)return false;try{const bad=[];
   const G={S:S,pool:pool,cur:cur,last:last,tally:tally,chron:chron,queue:queue,base:base,deaths:deaths,yd:yd,MOD:MOD,tok:tok,streak:streak,lastT:lastT,lastO:lastO,
     peakI:peakI,hist:hist,adv:adv,CAR:CAR,TH:TH,SEEN:SEEN,YS:YS,yTally:yTally,cDeaths:cDeaths,covD:covD,SEENT:SEENT,SEENN:SEENN,banner:banner,pendingNews:pendingNews,LOG:LOG,RUN:RUN};
-  const d={v:1,dv:2,id:RUN.id,at:at,t:Date.now(),camp:camp,bg:bg,mode:mode,dif:dif,nick:NICK,pf:PF,pin:PINH,el:Date.now()-T0,bn:!!cur&&bnSeen===cur,dt:MAP.dtgt,
+  const d={v:1,dv:2,id:RUN.id,at:at,t:Date.now(),camp:camp,bg:bg,mode:mode,dif:dif,nick:NICK,pf:Object.assign({},PF,{phone:''}),pin:PINH,el:Date.now()-T0,bn:!!cur&&bnSeen===cur,dt:MAP.dtgt,
     meta:{n:CP.n,who:CAR.bgn,term:CAR.term,year:Math.min(YRS,Math.floor(S.turn/PY)+1),jo:CP.id==='joseon',dif:DIFF[dif].n},g:svEnc(G,bad,'')};
   if(bad.length)console.warn('[저장] 저장할 수 없는 값',bad.slice(0,8));
   return svPut([d].concat(svList().filter(x=>x.id!==d.id)).slice(0,SV_MAX));}catch(e){return false;}}
@@ -6578,8 +6599,10 @@ const f=document.getElementById('fx'),w=document.getElementById('wrap'),q=lastFi
   // 룰렛을 누르면 바늘이 바로 멈춘다
   const wl=f.querySelector('.whl');if(wl){wl.style.pointerEvents='auto';wl.style.cursor='pointer';wl.onclick=()=>{if(done)return;TK.forEach(clearTimeout);SFX.rtick();g.style.setProperty('transition','transform 140ms ease-out','important');g.style.transform='rotate('+rot+'deg)';setTimeout(fin,170);};}}
 
-function takeSnap(){snap={S:Object.assign({},S),deaths:deaths,yd:yd,cd:cDeaths,cv:covD,q:queue.slice(),cl:chron.length,hl:hist.length,st:streak,pi:peakI,th:TH.length};}
-function useSnap(){S=Object.assign({},snap.S);deaths=snap.deaths;yd=snap.yd;cDeaths=snap.cd;covD=snap.cv;queue=snap.q.slice();chron.length=snap.cl;hist.length=snap.hl;streak=snap.st;peakI=snap.pi;TH.length=snap.th;}
+// 운명 개입(다시 굴리기)이 첫 굴림이 남긴 특별 과제 진행 · 트로피 · 갈림길 · 승부수 · 화타(마비산) 기록까지 되돌리도록 함께 담는다
+const SNAP_CAR=['spRun','tro','spEnds','path','pstage','pathLog','boldWin','boldLoss','saveY'];
+function takeSnap(){const c={};SNAP_CAR.forEach(k=>{if(CAR[k]!==undefined)c[k]=CAR[k];});snap={car:JSON.stringify(c),S:Object.assign({},S),deaths:deaths,yd:yd,cd:cDeaths,cv:covD,q:queue.slice(),cl:chron.length,hl:hist.length,st:streak,pi:peakI,th:TH.length};}
+function useSnap(){const c=JSON.parse(snap.car);SNAP_CAR.forEach(k=>{if(k in c)CAR[k]=c[k];else delete CAR[k];});S=Object.assign({},snap.S);deaths=snap.deaths;yd=snap.yd;cDeaths=snap.cd;covD=snap.cv;queue=snap.q.slice();chron.length=snap.cl;hist.length=snap.hl;streak=snap.st;peakI=snap.pi;TH.length=snap.th;}
 
 // 적합도 = 급한 문제를 겨냥했는가(같은 사건의 다른 선택지와 비교) + 통치 방식이 지금 여건에 맞는가 + 여력
 // 급한 정도: 지금 눈앞의 문제들만 센다(견제·투명성 같은 제도 지표는 판정이 아니라 시간이 흐르며 결과로 드러난다)
@@ -6684,7 +6707,7 @@ function bindTips(){document.querySelectorAll('.tip').forEach(el=>{const ok=el.q
   if(ok)ok.onclick=()=>{SFX.click();el.remove();tutRead(el.dataset.tip);};if(off)off.onclick=()=>{SFX.click();MEM.tut=false;msave();document.querySelectorAll('.tip').forEach(x=>x.remove());};});}
 function choose(k){SVAT=null;SFX.pick(cur.o[k][1].X?1:stakeOf(cur.o[k],cur.o));document.querySelectorAll('#wrap button').forEach(b=>b.disabled=true);   /* 룰렛이 뜨기 전에 다른 화면(비상소집 등)으로 넘어가지 않게 이 화면의 단추를 모두 잠근다 */
   takeSnap();lastO=cur.o[k];if(lastO[1].X==='crush')CAR.crush++;lastFit=fitOf(lastO,cur.o);lastS=stakeOf(lastO,cur.o);logChoice(k);
-  const go=()=>{
+  const go=()=>{cnSaveMsg='';   // 앞 판정에서 쓰이지 않고 남은 화타 문구가 다른 결과에 붙지 않게
   // 국민투표·계엄은 판정 주사위 없이 이벤트 확률로만 갈린다: 효과는 '성공' 기준으로 적용
   if(spFixed(lastO)){lastT=1;return resolve(lastO,1);}
   let t=roll(lastFit.q,lastS);
@@ -7335,7 +7358,7 @@ function careerScore(kind,years){const it=[],add=(n,v,note)=>{v=Math.round(v);if
   // 화면을 꽉 채운 엔딩 장면: 결말 → 닮은 지도자 → 연대기 → 커리어 점수. 마지막 버튼을 누르면 자세한 결과 화면이 보인다.
   let scored=false;SFX.ending(kind);
   cine([
-   {t:'결말',h:'<div class="cs-c"><div class="cs-k a1">'+NICK+' '+CP.role+'의 인생 · '+(CAR.bgx||CAR.bg+' 출신')+'</div><div class="cs-h a2">'+(EXH[kind]||kind)+'</div><div class="cs-line"></div>'+
+   {t:'결말',h:'<div class="cs-c"><div class="cs-k a1">'+acEsc(NICK)+' '+CP.role+'의 인생 · '+(CAR.bgx||CAR.bg+' 출신')+'</div><div class="cs-h a2">'+(EXH[kind]||kind)+'</div><div class="cs-line"></div>'+
      '<div class="cs-sub a3">'+CAR.term+'선 · '+years+'년 재임 · '+CAR.age0+'세에 취임해 '+age1+'세에 물러남</div><div class="cs-sub a4">겪은 위기 · '+CAR.terms.map(t=>t.scenario).join(' → ')+'</div></div>'},
    {t:'닮은 지도자',h:'<div class="cs-row"><div class="cs-art"><div class="lrv-m">'+portrait(L.n,300)+'</div></div><div class="cs-tx"><div class="cs-k a1">당신과 닮은 지도자'+(newLead?' · NEW':'')+'</div>'+
      '<div class="cs-h a2">'+L.n+'</div><div class="cs-sub a3">'+L.era+' · '+L.k+'</div>'+(why?'<div class="cs-sub a3" style="margin-top:6px;opacity:.85">닮은 점 · '+why+'</div>':'')+'<div class="cs-line"></div><p class="cs-p">'+cw(L.d.replace(/<[^>]+>/g,''),1100,35)+'</p>'+
@@ -8141,6 +8164,8 @@ const lvNeed=L=>100+50*(L-1);
 function lvAt(x){let L=1;x=Math.max(0,Math.floor(x||0));while(L<LV_MAX&&x>=lvNeed(L)){x-=lvNeed(L);L++;}return {L:L,cur:L<LV_MAX?x:0,need:L<LV_MAX?lvNeed(L):0};}
 const LV_TT=[[1,'초선 의원'],[5,'구청장'],[10,'시장'],[15,'장관'],[20,'국무총리'],[30,'대통령'],[40,'국부'],[50,'전설의 지도자']];
 const lvTitle=L=>{let t=LV_TT[0][1];LV_TT.forEach(x=>{if(L>=x[0])t=x[1];});return t;};
+// 겨울 이벤트 미니게임 「산타 대통령의 선물 배달」이 보이는 철: 11월 20일 ~ 2월 말
+function gfSeason(){const d=new Date(),m=d.getMonth();return m===11||m===0||m===1||(m===10&&d.getDate()>=20);}
 const lvDec=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===10&&d.getDate()>=20);};   // 크리스마스 철: 11월 20일 ~ 12월 31일
 // 옷: lv면 그 레벨부터, ok는 조건(레벨과 상관없이)
 const LV_FIT=[
@@ -8150,7 +8175,7 @@ const LV_FIT=[
   {id:'usa',n:'성조기 넥타이',d:'미국 DLC에서 인생을 마치면',ok:()=>!!lvMem().u.usa},
   {id:'royal',n:'곤룡포',d:'조선 DLC에서 인생을 마치면',ok:()=>!!lvMem().u.royal},
   {id:'tux',n:'턱시도',d:'레벨 20',lv:20},
-  {id:'space',n:'우주복',d:'미니게임 여섯 개를 모두 한 번씩 하면',ok:()=>{try{return MINI.every(x=>{const m=MEM[x.id==='zombie'?'zg':x.id];return !!(m&&+m.runs>0);});}catch(e){return false;}}},
+  {id:'space',n:'우주복',d:'미니게임 여섯 개를 모두 한 번씩 하면',ok:()=>{try{return MINI.filter(x=>!x.ev).every(x=>{const m=MEM[x.id==='zombie'?'zg':x.id];return !!(m&&+m.runs>0);});}catch(e){return false;}}},
   {id:'gold',n:'황금 양복',d:'레벨 50',lv:50}];
 const lvFitOk=(f,L)=>!!f&&(f.lv?L>=f.lv:f.ok?f.ok():true);
 function lvMem(){let m=MEM.lv;if(!m||m.v!==1){m=MEM.lv={v:1,x:lvSeed(),p:0,mid:'',fit:'',u:{},day:''};try{msave();}catch(e){}}if(!m.u||typeof m.u!=='object')m.u={};return m;}
@@ -8247,9 +8272,9 @@ function lvBody(g,cs,f,fit,o){o=o||{};const T=o.T||performance.now()/1000,gr=!!o
     g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(-cs*.1,-cs*.38,cs*.06,cs*.03,-.6,0,6.283);g.fill();}
   else if(fit==='gold'){g.fillStyle='#f2c94c';g.beginPath();g.moveTo(-cs*.14,-cs*.4);g.lineTo(-cs*.14,-cs*.52);g.lineTo(-cs*.07,-cs*.45);g.lineTo(0,-cs*.55);g.lineTo(cs*.07,-cs*.45);g.lineTo(cs*.14,-cs*.52);g.lineTo(cs*.14,-cs*.4);g.closePath();g.fill();}}
 // 미니게임 한 판(명예의 전당에 보낼 만한 판만 sendArcade가 부른다): 15 + 성과(최대 +80)
-const LV_MG={zg:'방역선',sail:'대항해',star:'별똥별',qx:'격리 탈출',cg:'출근길',ax:'백신 점프'};
+const LV_MG={zg:'방역선',sail:'대항해',star:'별똥별',qx:'격리 탈출',cg:'출근길',ax:'백신 점프',gift:'산타 배달'};
 function lvMini(gm,o){o=o||{};const s=+o.score||0,h=/^지옥/.test(String(o.detail||''));
-  const pf={cg:s/(h?3:4),ax:s/20,zg:s/1500,star:s/300,qx:Math.floor(s/1000)*6+(o.win?30:0),sail:o.win?40:10}[gm];lvAdd(15+Math.min(80,Math.round(pf||0)),LV_MG[gm]||'미니게임');}
+  const pf={cg:s/(h?3:4),ax:s/20,zg:s/1500,star:s/300,qx:Math.floor(s/1000)*6+(o.win?30:0),sail:o.win?40:10,gift:s/200+(o.win?10:0)}[gm];lvAdd(15+Math.min(80,Math.round(pf||0)),LV_MG[gm]||'미니게임');}
 /* ---------- 크리스마스 단장(크리스마스 철 lvDec: 11월 20일 ~ 12월 31일에만) ----------
    html에 .xmas를 붙이고(디자인은 css/15-xmas.css), 화면 위에 두 겹을 얹는다. 둘 다 누를 수 없다(pointer-events:none).
    · .xm-lights: 화면 맨 위 전구 줄(46px마다 전구 하나, 색 넷이 번갈아 깜빡). 메뉴 · 연출 화면(.cine 75 · .qfx 80) 위(z 85), 미니게임(z 92~) 아래.
@@ -8258,7 +8283,7 @@ function lvMini(gm,o){o=o||{};const s=+o.score||0,h=/^지옥/.test(String(o.deta
    철이 지나면 아무것도 하지 않아 예전 화면 그대로다. */
 const xmasOn=()=>{try{return lvDec();}catch(e){return false;}};
 // 화면을 다 덮는 미니게임이 떠 있는가(함수 선언이라 앞 파일 24-home-menu에서도 쓴다)
-function fsBusy(){return !!document.querySelector('#cg,#ax,#qx,#sl,#ss,.sl,.ss,#stut,.zge,#woBg');}
+function fsBusy(){return !!document.querySelector('#cg,#ax,#gift,#qx,#sl,#ss,.sl,.ss,#stut,.zge,#woBg');}
 const xmasBusy=()=>fsBusy()||document.hidden;
 function xmasInit(){if(!xmasOn()||document.querySelector('.xm-snow'))return;document.documentElement.classList.add('xmas');
   const L=document.createElement('div');L.className='xm-lights';L.setAttribute('aria-hidden','true');
@@ -8386,7 +8411,7 @@ function acEnter(id,p){PF={school:p.school,name:p.name,phone:p.phone||'',agree:t
 /* ---------- 연구용 기록 ---------- */
 const SHEET_URL='https://script.google.com/macros/s/AKfycbwN85Q_Ms0h-H2UjT6dRiDFqGYdpJuAaP1Uib7KtEoRFCqrKjiT_kIZPly1DzfgmhtH/exec';
 // 게임 버전: 고칠 때마다 올린다(작은 수정 v2.1, 큰 변화 v3.0). 기록 시트의 '게임 버전' 칸에 함께 남는다. 바뀐 내용은 바탕화면 '팬데믹 대통령 업데이트 기록.txt'에 적는다.
-const GAME_VER='v6.4';
+const GAME_VER='v6.5';
 let NICK='익명',LOG=[],T0=0,RUN=null,SHOWN=0;
 // 참가자 정보: 학교 · 이름 · 닉네임 · 동의는 이 기기에 남겨 다음 판(새로 열어도)에 채워 둔다. 전화번호는 이 창을 닫으면 사라진다
 let PF={school:'',name:'',phone:'',agree:false};
@@ -8439,7 +8464,13 @@ function obSet(L){try{let n=0;const K=[];for(let i=L.length-1;i>=0;i--){n+=L[i].
 function obPush(items){const ks=new Set(items.map(x=>x.k));obSet(obGet().filter(x=>!ks.has(x.k)).concat(items));}
 function obFlush(){if(OB_BUSY||!SHEET_URL||IN_ART)return;const it=obGet()[0];if(!it)return;OB_BUSY=true;
   const done=()=>{obSet(obGet().filter(x=>x.k!==it.k));OB_BUSY=false;obFlush();};
-  try{fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:it.b}).then(done,()=>{OB_BUSY=false;});}catch(e){OB_BUSY=false;}}
+  // 서버 답을 읽어, 받았거나('ok' · 'dup') 다시 보내도 소용없는 조각('bad…' · 'too big' · 'empty')만 지운다.
+  // 'busy'(잠깐 막힘) · 끊김이면 남겨 두었다가 30초 뒤 다시 보낸다. 알 수 없는 답(서버 오류 화면 등)이 10번 오면 그 조각은 버린다(줄 맨 앞을 영영 막지 않게)
+  const later=()=>{OB_BUSY=false;setTimeout(obFlush,30000);};
+  try{fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:it.b}).then(r=>r.text()).then(t=>{t=String(t||'').trim();
+    if(t==='ok'||t==='dup'||/^(bad|too big|empty)/.test(t))return done();
+    if(t!=='busy'){const n=(+it.n||0)+1;if(n>=10)return done();obSet(obGet().map(x=>x.k===it.k?Object.assign(x,{n:n}):x));}
+    later();},later);}catch(e){OB_BUSY=false;}}
 addEventListener('online',()=>obFlush());
 setTimeout(obFlush,4000);
 function sendArcade(game,o){try{lvMini(game,o);}catch(e){}if(!SHEET_URL||IN_ART)return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),k='arc:'+id;
@@ -8504,7 +8535,7 @@ addEventListener('popstate',()=>{if(!HIST_ON)return;HIST_ON=false;
   if(RUN&&CAR&&!CAR.done){histArm();try{eggToast('게임 중에는 뒤로 가기로 나가지 않아요.<br>나가려면 메뉴의 <b>저장하고 나가기</b>를 쓰세요.');}catch(e){}}});
 mload();try{lvMem();}catch(e){}
 // v6.1: 숨겨진 미니게임 여섯 개는 이제 처음부터 열린 일반 미니게임(예전 비밀 여는 법은 그대로 두지만, 이미 열려 있어 XP는 없다)
-MEM.egg=MEM.egg||{};['zombie','sail','star','qx','cg','ax'].forEach(k=>{MEM.egg[k]=1;});
+MEM.egg=MEM.egg||{};['zombie','sail','star','qx','cg','ax','gift'].forEach(k=>{MEM.egg[k]=1;});
 try{xmasInit();}catch(e){}applyView();sndApply();   // 레벨 기록은 저장된 기록을 불러온 뒤에 만든다(먼저 만들면 빈 기록을 저장해 덮는다)
 const INTRO=R.innerHTML;
 function pfPhone(v){const d=String(v||'').replace(/\D/g,'');if(!d)return '';if(!/^01[016789]\d{7,8}$/.test(d))return null;return d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4);}
@@ -8541,7 +8572,7 @@ const EGGN=[
  [/^claude$/i,'AI가 나라를 이끈다고요? 흥미롭군요. 판정 주사위는 공정합니다.']];
 function hub(){window.scrollTo(0,0);document.documentElement.dataset.camp='kr';godSync();
   const eg=EGGN.find(x=>x[0].test(NICK||''));if(eg&&eg[2])eg[2]();
-  HUB_MSG=(PF.name||NICK)+'님, 준비됐어요.'+(NICK&&NICK!=='익명'?' 명예의 전당에는 <b style="color:#f1d589">'+NICK+'</b>(으)로 올라가요.':'')+(eg?'<div class="cs-fx" style="margin-top:12px">✨ '+eg[1]+'</div>':'');
+  HUB_MSG=acEsc(PF.name||NICK)+'님, 준비됐어요.'+(NICK&&NICK!=='익명'?' 명예의 전당에는 <b style="color:#f1d589">'+acEsc(NICK)+'</b>(으)로 올라가요.':'')+(eg?'<div class="cs-fx" style="margin-top:12px">✨ '+eg[1]+'</div>':'');
   home();try{lvSync();}catch(e){}
   // 바로가기 링크(commute.html → ?play=cg): 인적사항 · 로그인을 마치면 로비 대신 「대통령 출근길」을 바로 연다(한 번만). 나가면 로비로
   if(DLINK==='cg'){DLINK='';eggSet('cg');setTimeout(()=>cgOpen(home),250);}}
@@ -8553,12 +8584,17 @@ bgmIntro(true);bindIntro();
 setTimeout(()=>{try{const me=!IN_ART&&acGet();if(!me||!me.prof||!me.prof.name)return;
   acEnter(me.id,me.prof);
   acApi('me',{id:me.id,token:me.token}).then(r=>{if(r.ok){try{acPut({id:me.id,token:r.token||me.token,exp:r.exp||me.exp||0,prof:{school:r.prof.school,name:r.prof.name,nick:r.prof.nick}});}catch(e){}return;}
-    if(r.err==='net')return;acPut(null);PF={school:'',name:'',phone:'',agree:false};intro();});}catch(e){}},0);
+    if(r.err==='net')return;acPut(null);if(RUN&&CAR&&!CAR.done)return;   // 확인이 늦게 와도 하던 판을 끊지 않는다(로그인만 풀고, 다음에 첫 화면으로)
+    PF={school:'',name:'',phone:'',agree:false};intro();});}catch(e){}},0);
 /* ---------- 업데이트 소식 ----------
    새 버전을 올릴 때 PATCHES 맨 위에 항목을 더한다(GAME_VER와 같은 이름). 업데이트 뒤 처음 홈 화면에 오면 한 번 자동으로 뜨고,
    홈 메뉴 「기타 → 업데이트 소식」에서 언제든 다시 볼 수 있다. 처음 온 사람(기록이 전혀 없음)에게는 띄우지 않고 읽은 것으로 쳐 둔다.
    v1부터 v4.9까지 모든 업데이트를 넣었다(v4.7은 크게, 나머지는 접어서 짧게). */
 const PATCHES=[
+ {v:'v6.5',t:'겨울 이벤트 미니게임',d:'2026-11-27',l:[
+  ['🎅 산타 대통령의 선물 배달','겨울 이벤트 미니게임이 열렸어요! 크리스마스 이브 밤, 썰매를 타고 날며 화면을 눌러 굴뚝마다 선물을 떨어뜨려요. 선물은 앞으로 날아가며 떨어지니 굴뚝보다 조금 먼저 놓는 게 요령. 게임 → 미니게임에서 할 수 있어요.'],
+  ['콤보 · 트리 · 황금 선물','연달아 넣으면 점수 배율이 최대 ×3, 광장 트리 꼭대기에 별을 달면 +500, 10번째 선물은 황금 선물(×3). 연기 나는 굴뚝 · 기자단 드론 · 눈보라는 조심!'],
+  ['2월 말까지만','이 이벤트 게임은 2월 말까지만 미니게임 목록에 보여요.']]},
  {v:'v6.4',t:'로그인 먼저 · 비회원은 닉네임만',d:'2026-11-26',l:[
   ['🔑 로그인 화면이 먼저','첫 화면의 「회원가입 · 로그인」을 열면 이제 로그인 칸이 먼저 나와요. 처음이면 위의 「회원가입」을 눌러 주세요.'],
   ['🙈 비회원은 닉네임만','비회원으로 시작할 때 학교 · 이름 · 전화번호와 동의를 더 이상 받지 않아요. 닉네임(비우면 익명)만 적고 바로 시작해요. 이 기기에 남아 있던 학교 · 이름도 다음 시작 때 지워요.']]},

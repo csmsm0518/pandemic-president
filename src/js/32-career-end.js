@@ -224,7 +224,7 @@ function careerScore(kind,years){const it=[],add=(n,v,note)=>{v=Math.round(v);if
   // 화면을 꽉 채운 엔딩 장면: 결말 → 닮은 지도자 → 연대기 → 커리어 점수. 마지막 버튼을 누르면 자세한 결과 화면이 보인다.
   let scored=false;SFX.ending(kind);
   cine([
-   {t:'결말',h:'<div class="cs-c"><div class="cs-k a1">'+NICK+' '+CP.role+'의 인생 · '+(CAR.bgx||CAR.bg+' 출신')+'</div><div class="cs-h a2">'+(EXH[kind]||kind)+'</div><div class="cs-line"></div>'+
+   {t:'결말',h:'<div class="cs-c"><div class="cs-k a1">'+acEsc(NICK)+' '+CP.role+'의 인생 · '+(CAR.bgx||CAR.bg+' 출신')+'</div><div class="cs-h a2">'+(EXH[kind]||kind)+'</div><div class="cs-line"></div>'+
      '<div class="cs-sub a3">'+CAR.term+'선 · '+years+'년 재임 · '+CAR.age0+'세에 취임해 '+age1+'세에 물러남</div><div class="cs-sub a4">겪은 위기 · '+CAR.terms.map(t=>t.scenario).join(' → ')+'</div></div>'},
    {t:'닮은 지도자',h:'<div class="cs-row"><div class="cs-art"><div class="lrv-m">'+portrait(L.n,300)+'</div></div><div class="cs-tx"><div class="cs-k a1">당신과 닮은 지도자'+(newLead?' · NEW':'')+'</div>'+
      '<div class="cs-h a2">'+L.n+'</div><div class="cs-sub a3">'+L.era+' · '+L.k+'</div>'+(why?'<div class="cs-sub a3" style="margin-top:6px;opacity:.85">닮은 점 · '+why+'</div>':'')+'<div class="cs-line"></div><p class="cs-p">'+cw(L.d.replace(/<[^>]+>/g,''),1100,35)+'</p>'+

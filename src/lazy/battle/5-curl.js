@@ -59,7 +59,7 @@ function cmStrip(){const el=document.getElementById('woStrip');if(!el||!CM)retur
   const chip=p=>{const g=p.g||{},t=+g.t||0;let s,c='';
     if(g.fin){s='끝 · '+String(g.lid||'').replace(':',' : ');c='ok';}else if(p.gone){s='나감';c='off';}else if(!btLive(p)){s='연결 끊김';c='off';}
     else if(g.a){s=cmEndNameOf(+g.y||0,+g.n||C.cf.ends)+' 중 · '+String(g.lid||'0:0').replace(':',' : ');c='run';}else s=(t?t+'엔드 끝 · '+String(g.lid||'0:0').replace(':',' : '):'준비');
-    return '<span class="wo-c '+c+(p.uid===me?' me':'')+'"><b>'+gEsc(p.n||'익명')+'</b><small>'+s+'</small></span>';};
+    return '<span class="wo-c '+c+(p.uid===me?' me':'')+'"><b>'+gEsc(p.n||'익명')+'</b><small>'+gEsc(s)+'</small></span>';};   // s에는 상대가 보낸 g.lid가 들어 있다
   el.innerHTML=on.map(chip).join('');
   const st=document.getElementById('woStep');if(st)st.textContent=C.ph==='final'?'경기 끝':cmEndName(C.end)+(C.end<C.cf.ends?' / '+C.cf.ends:'');}
 const cmEndNameOf=(y,n)=>y<n?(y+1)+'엔드':'연장 '+(y-n+1);

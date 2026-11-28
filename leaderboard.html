@@ -40,6 +40,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:800;font-size:14px;color:#24170a;padding:10px 16px;border-radius:999px;border:0;
   background:linear-gradient(180deg,#f8e3a3 0%,#d9b158 55%,#b88b34 100%);box-shadow:inset 0 1px 0 rgba(255,250,230,.7),inset 0 -1px 0 rgba(80,50,10,.45),0 6px 14px -6px rgba(0,0,0,.7)}
 .btn:hover{filter:brightness(1.06)}
+/* 시즌(게임 v6.5): 지금은 겨울 에디션, 그 전 기록은 ?s=pre 「지난 기록」 */
+.ss{display:flex;gap:4px;width:max-content;max-width:100%;margin:-4px 0 12px;padding:4px;border-radius:999px;background:rgba(10,16,26,.7);border:1px solid rgba(150,200,240,.32)}
+.ss a{padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:#9fb3c4;text-decoration:none;white-space:nowrap}
+.ss a[aria-current="page"]{color:#0c1622;background:linear-gradient(180deg,#e8f6ff,#a9d4f2)}
+.ss a[data-s="pre"][aria-current="page"]{color:#1d1810;background:linear-gradient(180deg,#e6dcc6,#b9a988)}
+.ss-note{margin:-4px 0 12px;font-size:12px;color:#b9a988}
 .btn:active{transform:translateY(1px)}
 .btn svg{width:14px;height:14px}
 .bar .ext{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--ink-2);text-decoration:none;padding:8px 6px}
@@ -185,6 +191,8 @@ h1{margin:22px 0 0;text-align:center;font:900 clamp(30px,8vw,44px)/1.15 var(--se
     <a class="btn" href="index.html">게임 하러 가기</a>
   </div>
   <h1>명예의 전당</h1>
+  <nav class="ss" id="ss" aria-label="시즌"><a data-s="cur">❄️ 겨울 에디션</a><a data-s="pre">지난 기록</a></nav>
+  <p class="ss-note" id="ssNote" hidden>겨울 에디션 전까지의 기록이에요. 보관만 하고 더는 바뀌지 않아요.</p>
   <div class="difs" id="difs" role="group" aria-label="난이도"></div>
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="top" aria-selected="true">커리어 점수</button>
@@ -200,7 +208,11 @@ h1{margin:22px 0 0;text-align:center;font:900 clamp(30px,8vw,44px)/1.15 var(--se
 // 게임(index.html)과 같은 Apps Script 웹 앱 주소
 const API='https://script.google.com/macros/s/AKfycbwN85Q_Ms0h-H2UjT6dRiDFqGYdpJuAaP1Uib7KtEoRFCqrKjiT_kIZPly1DzfgmhtH/exec';
 const REFRESH=15000;
-const Q=new URLSearchParams(location.search),MY_ID=Q.get('id')||'',MY_NICK=Q.get('me')||'',DEMO=Q.get('demo')==='1';
+const Q=new URLSearchParams(location.search),MY_ID=Q.get('id')||'',MY_NICK=Q.get('me')||'',DEMO=Q.get('demo')==='1',PRE=Q.get('s')==='pre',SQ=PRE?'&s=pre':'';
+// 시즌 단추: 다른 주소 값(난이도 · 내 기록)은 그대로 두고 s만 바꾼다
+document.querySelectorAll('#ss a').forEach(a=>{const q=new URLSearchParams(location.search);if(a.dataset.s==='pre')q.set('s','pre');else q.delete('s');
+  const t=q.toString();a.href='leaderboard.html'+(t?'?'+t:'');if((a.dataset.s==='pre')===PRE)a.setAttribute('aria-current','page');});
+if(PRE){document.getElementById('ssNote').hidden=false;document.title='팬데믹 대통령 · 명예의 전당 · 지난 기록';}
 const LCOL={'킨키나투스':'#4a8fe0','조지 워싱턴':'#4a8fe0','루이 14세':'#f0605f','나폴레옹':'#f0605f','진시황':'#f0605f','루이 16세':'#8a9099',
   '마르쿠스 아우렐리우스':'#8b7cf6','율리우스 카이사르':'#eb6834','에이브러햄 링컨':'#3fc38f','세종':'#3fc38f','페리클레스':'#8a9099',
   '술라':'#eb6834','솔론':'#4a8fe0','정조':'#3fc38f','프리드리히 2세':'#eb6834','표트르 대제':'#f0605f','오토 폰 비스마르크':'#eb6834','아우구스투스':'#f0605f',
@@ -383,9 +395,9 @@ function jsonp(){return new Promise((res,rej)=>{const cb='__lb'+Date.now()+Math.
   const done=()=>{clearTimeout(to);try{delete window[cb];}catch(e){window[cb]=undefined;}s.remove();};
   const to=setTimeout(()=>{done();rej(new Error('시간 초과'));},12000);
   window[cb]=d=>{done();res(d);};s.onerror=()=>{done();rej(new Error('연결 실패'));};
-  s.src=API+'?callback='+cb+'&t='+Date.now();document.head.appendChild(s);});}
+  s.src=API+'?callback='+cb+SQ+'&t='+Date.now();document.head.appendChild(s);});}
 function getData(){if(DEMO)return Promise.resolve(demo());
-  return fetch(API+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).catch(()=>jsonp());}
+  return fetch(API+'?t='+Date.now()+SQ,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).catch(()=>jsonp());}
 function load(){if(loading)return;loading=true;
   getData().then(d=>{
     if(!d||!Array.isArray(d.top))throw new Error('형식이 다른 응답');

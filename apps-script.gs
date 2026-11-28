@@ -22,7 +22,13 @@
 //
 // 열은 항상 예전 버전 뒤에 이어 붙이므로, 이미 쌓인 기록과 줄이 어긋나지 않는다. 머리글(1행)은 자동으로 새 버전으로 바뀐다.
 
-const SCRIPT_VER = 'v28';
+const SCRIPT_VER = 'v29';
+// [겨울 에디션] v29: SEASON.from 시각부터 들어온 기록만 지금 명예의 전당(대통령 순위 · 미니게임 순위)에 오른다.
+//   그 전 기록은 시트에 그대로 남고(지우지 않는다) '지난 기록'으로 따로 본다: doGet ?s=pre (30분 캐시, 오늘의 도전 없음).
+//   분석 시트 · 오늘의 도전은 나누지 않는다. 다음 시즌을 열 때는 SEASON을 바꾸면 된다.
+const SEASON = {id: 'winter', n: '겨울 에디션', from: Date.parse('__SEASON_FROM__')};
+const tms_ = t => (t instanceof Date ? t.getTime() : Date.parse(String(t)) || 0);
+const inSeason_ = (t, pre) => (pre ? tms_(t) < SEASON.from : tms_(t) >= SEASON.from);
 // [비밀 게임 기록] v13: 좀비 서바이벌 「방역선」과 비밀 모드 「대항해」의 점수가 "비밀 게임 기록" 탭에 쌓이고, 명예의 전당 오른쪽 두 칸에 순위가 나온다.
 const ARCADE = [['판ID', 'id'], ['게임', 'game'], ['닉네임', 'nickname'], ['학교', 'school'], ['점수', 'score'], ['시간(초)', 'sec'], ['성공', 'win'], ['세부', 'detail'], ['게임 버전', 'gv'],
   // ----- v15: 숨김(관리자가 아무 글자나 적으면 그 줄은 순위에서 빠진다. 서버가 말이 안 되는 기록을 받으면 스스로 사유를 적는다) -----
@@ -48,6 +54,7 @@ const MEMBER_DAYS = 60;      // 로그인을 유지하는 날 수(그 뒤에는 
 const PW_ROUNDS = 400;       // 비밀번호 지문을 만들 때 거치는 횟수(많을수록 하나씩 넣어 보는 공격이 느려진다)
 const MEMBER_FAILS = 8;      // 같은 아이디로 15분 안에 이만큼 틀리면 잠시 막는다
 const RATE_SIGNUP = 40;      // 모든 가입을 합쳐 10분에 이만큼까지
+const RATE_LOGIN = 400;      // 모든 로그인 · 탈퇴 시도를 합쳐 10분에 이만큼까지(여러 아이디에 돌아가며 비밀번호를 넣어 보는 공격을 늦춘다. 한 반이 한꺼번에 들어와도 넉넉하게)
 const ID_RE = /^[a-z][a-z0-9_]{3,15}$/;   // 아이디: 영문 소문자로 시작(숫자로만 된 아이디는 시트가 숫자로 바꿔 버린다)
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const hex_ = b => b.map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
@@ -126,6 +133,7 @@ function memberApi_(d) {
   if (!ID_RE.test(id)) return json_({ok: false, err: 'badid'});
   if ((op === 'login' || op === 'leave') && failCount_(id) >= MEMBER_FAILS) return json_({ok: false, err: 'locked'});
   if (op === 'signup' && !rateOk_('ms_all', RATE_SIGNUP, 600)) return json_({ok: false, err: 'busy'});
+  if ((op === 'login' || op === 'leave') && !rateOk_('ml_all', RATE_LOGIN, 600)) return json_({ok: false, err: 'busy'});
   if ((op === 'signup' || op === 'login' || op === 'leave') && (pw.length < 6 || pw.length > 64)) return json_({ok: false, err: 'badpw'});
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -228,7 +236,7 @@ function joseonAdjustApply() {
       log.push([r.id, r.gv, now].concat(r.old, nw));
     });
     lg.getRange(lg.getLastRow() + 1, 1, log.length, log[0].length).setValues(log);
-    try { CacheService.getScriptCache().remove('board_v15_n'); } catch (e) {}   // 명예의 전당을 바로 새로 계산하게
+    try { CacheService.getScriptCache().removeAll(['board_v16_n', 'board_pre_v1_n']); } catch (e) {}   // 명예의 전당을 바로 새로 계산하게
     Logger.log('조정한 조선 판: ' + log.length + '판');
     return log.length;
   } finally { lock.releaseLock(); }
@@ -418,14 +426,14 @@ function rateOk_(key, max, sec) {
   } catch (e) { return true; }
 }
 // 같은 조각이 두 번 오면(게임의 다시 보내기) 한 번만 쓴다. 6시간 동안 기억한다
-function seen_(k) {
+// 확인(seenHas_)은 잠금 안에서, 기억(seenMark_)은 시트에 다 쓴 뒤에 한다. 쓰다가 실패한 조각은 기억하지 않아, 게임이 다시 보내면 받는다
+function seenHas_(k) {
   if (!k) return false;
-  try {
-    const c = CacheService.getScriptCache(), key = 'rx_' + String(k).slice(0, 120);
-    if (c.get(key)) return true;
-    c.put(key, '1', 21600);
-  } catch (e) {}
-  return false;
+  try { return !!CacheService.getScriptCache().get('rx_' + String(k).slice(0, 120)); } catch (e) { return false; }
+}
+function seenMark_(k) {
+  if (!k) return;
+  try { CacheService.getScriptCache().put('rx_' + String(k).slice(0, 120), '1', 21600); } catch (e) {}
 }
 const numOk_ = (v, lo, hi) => { const n = Number(v); return v !== '' && v !== null && isFinite(n) && n >= lo && n <= hi; };
 // 욕설: 띄어쓰기·기호·숫자를 끼워 넣어도 걸리게 지운 뒤 본다. 걸리면 공개 화면에는 이름을 감춘다
@@ -496,11 +504,11 @@ function doPost(e) {
     const sp = String((d.rec && d.rec.pid) || '').replace(/[^0-9a-z]/gi, '').slice(0, 24) || 'none';
     if (!rateOk_('s_all', RATE_SUGGEST_ALL, 600) || !rateOk_('s_' + sp, RATE_SUGGEST, 600)) return out_('busy');
   }
-  // 같은 조각을 다시 보낸 것이면(게임의 다시 보내기) 한 번만 쓴다
-  if (d.k && seen_(d.k)) return out_('dup');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    // 같은 조각을 다시 보낸 것이면(게임의 다시 보내기) 한 번만 쓴다
+    if (d.k && seenHas_(d.k)) return out_('dup');
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const now = new Date();
     // 비밀 게임 점수: 한 판 = 한 줄. 닉네임·학교·점수만 받는다(이름·전화번호는 오지 않는다)
@@ -508,7 +516,7 @@ function doPost(e) {
       const a = d.rec || {};
       if (!ARCADE_GAMES[a.game]) return out_('bad game');
       const sr = String(a.school || '').slice(0, 30);
-      const rec = {id: String(a.id || '').slice(0, 40), game: a.game, nickname: String(a.nickname || '익명').slice(0, 20), school: schoolName_(sr), schoolRaw: sr,
+      const rec = {id: String(a.id || '').replace(/[^0-9a-z]/gi, '').slice(0, 40), game: a.game, nickname: String(a.nickname || '익명').slice(0, 20), school: schoolName_(sr), schoolRaw: sr,
         score: Number(a.score) || 0, sec: Math.round((Number(a.sec) || 0) * 10) / 10, win: a.win ? '예' : '', detail: String(a.detail || '').slice(0, 80), gv: String(a.gv || '').slice(0, 20),
         pid: String(a.pid || '').replace(/[^0-9a-z]/gi, '').slice(0, 24)};
       // 말이 안 되는 기록은 저장은 하되 순위에서 빠지게 사유를 적어 둔다
@@ -520,6 +528,7 @@ function doPost(e) {
         : a.game === 'cg' && (rec.score < 0 || rec.score > CG_MAX || rec.sec < rec.score / 6 || rec.sec > 7200) ? '자동: 점수 이상'
         : a.game === 'ax' && (rec.score < 0 || rec.score > AX_MAX || rec.sec < rec.score / 15 || rec.sec > 7200) ? '자동: 점수 이상' : '';
       appendRows_(ss, '비밀 게임 기록', ARCADE, [rec], now);
+      seenMark_(d.k);
       return out_('ok');
     }
     // 건의: 한 건 = 한 줄. 분류는 정해진 넷 중 하나, 내용은 비어 있으면 버린다. 수식 막기 · 칸 길이는 safe_가 맡는다. 분석은 돌리지 않는다
@@ -530,10 +539,12 @@ function doPost(e) {
       const sr = String(a.school || '').slice(0, 30);
       appendRows_(ss, '건의사항', SUGGEST, [{cat: SUGGEST_CATS[a.cat] ? a.cat : '기타', text: text, nickname: String(a.nickname || '익명').slice(0, 20), school: sr,
         gv: String(a.gv || '').slice(0, 20), view: String(a.view || '').slice(0, 60), ua: String(a.ua || '').slice(0, 200),
-        pid: String(a.pid || '').replace(/[^0-9a-z]/gi, '').slice(0, 24), id: String(a.id || '').slice(0, 40), reply: ''}], now, '받은 시각');
+        pid: String(a.pid || '').replace(/[^0-9a-z]/gi, '').slice(0, 24), id: String(a.id || '').replace(/[^0-9a-z]/gi, '').slice(0, 40), reply: ''}], now, '받은 시각');
+      seenMark_(d.k);
       return out_('ok');
     }
     const run = d.run && typeof d.run === 'object' && !Array.isArray(d.run) ? d.run : {};
+    run.id = String(run.id || '').replace(/[^0-9a-z]/gi, '').slice(0, 24);   // 게임이 만드는 판 번호는 영숫자 20자 안팎. 그 밖의 글자로 순위 응답을 부풀리거나 화면을 깨지 못하게
     run.nickname = String(run.nickname || '익명').slice(0, 20);
     run.pid = String(run.pid || '').replace(/[^0-9a-z]/gi, '').slice(0, 24);
     run.schoolRaw = String(run.school || '').slice(0, 30);
@@ -576,6 +587,7 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+  seenMark_(d.k);
   // 분석은 기록 저장과 따로 돈다. 실패해도 기록은 이미 저장됐다.
   try { maybeAnalyze_(); } catch (err) { console.error(err); }
   return ContentService.createTextOutput('ok');
@@ -629,7 +641,7 @@ function archiveAndReset() {
   } finally {
     lock.releaseLock();
   }
-  try { CacheService.getScriptCache().remove('board_v15_n'); } catch (e) {}   // 명예의 전당 캐시도 바로 비운다
+  try { CacheService.getScriptCache().removeAll(['board_v16_n', 'board_pre_v1_n']); } catch (e) {}   // 명예의 전당 캐시도 바로 비운다
   ui.alert('완료', '백업 사본: ' + copy.getName() + '\n' + copy.getUrl() + '\n\n이 시트는 새 기록부터 다시 쌓입니다.', ui.ButtonSet.OK);
 }
 function refreshAnalysis() {
@@ -1000,18 +1012,20 @@ function ensureCharts_(ss) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const cache = CacheService.getScriptCache();
+  // s=pre: 겨울 에디션 전의 지난 기록(이제 거의 바뀌지 않으니 30분 캐시)
+  const pre = p.s === 'pre', KEY = pre ? 'board_pre_v1' : 'board_v16', TTL = pre ? 1800 : 30;
   let json = null;
-  try { json = cacheGet_(cache, 'board_v15'); } catch (err) {}
+  try { json = cacheGet_(cache, KEY); } catch (err) {}
   if (!json) {
     // 캐시가 비는 순간 여러 명이 동시에 시트를 읽지 않게 짧게 잠그고, 그사이 다른 요청이 채웠는지 한 번 더 본다.
     // 분석 다시 계산은 기록을 받을 때(doPost)만 한다(순위를 보는 사람이 분석을 기다리지 않게)
     const lock = LockService.getScriptLock();
     const got = lock.tryLock(2500);
     try {
-      try { json = cacheGet_(cache, 'board_v15'); } catch (err) {}
+      try { json = cacheGet_(cache, KEY); } catch (err) {}
       if (!json) {
-        json = JSON.stringify(buildBoard_());
-        try { cachePut_(cache, 'board_v15', json, 30); } catch (err) {}
+        json = JSON.stringify(buildBoard_(pre));
+        try { cachePut_(cache, KEY, json, TTL); } catch (err) {}
       }
     } finally { if (got) lock.releaseLock(); }
   }
@@ -1022,9 +1036,11 @@ function doGet(e) {
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }
 
-function buildBoard_() {
+function buildBoard_(pre) {
   // script: 게임이 이 값으로 새 스크립트인지 확인한다(없으면 명예의 전당에 '예전 코드' 경고)
-  const out = {script: SCRIPT_VER, updated: new Date().toISOString(), careers: 0, players: 0, top: [], longest: [], recent: [], order: [], stats: {}, arcade: arcadeBoard_()};
+  // season: 지금 순위가 어느 시즌인지(pre면 겨울 에디션 전의 지난 기록)
+  const season = pre ? {id: 'pre', n: '지난 기록', to: new Date(SEASON.from).toISOString()} : {id: SEASON.id, n: SEASON.n, from: new Date(SEASON.from).toISOString()};
+  const out = {script: SCRIPT_VER, season: season, updated: new Date().toISOString(), careers: 0, players: 0, top: [], longest: [], recent: [], order: [], stats: {}, arcade: arcadeBoard_(pre)};
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('요약');
   if (!sh || sh.getLastRow() < 2) return out;
   const v = sh.getDataRange().getValues();
@@ -1040,7 +1056,7 @@ function buildBoard_() {
     const sch = Object.prototype.hasOwnProperty.call(PS, id) ? PS[id] : g(r, '학교');
     // 오늘의 도전: 중도 이탈 줄(점수 없음)도 '도전한 사람 수'에 넣으므로 점수 거르기 전에 모은다
     const dd = String(g(r, '도전 날짜') || '');
-    if ((dd === dToday || dd === dYest) && String(g(r, '도전 순위 판')) === '예' && id !== 'test') {
+    if (!pre && (dd === dToday || dd === dYest) && String(g(r, '도전 순위 판')) === '예' && id !== 'test') {
       const mk = String(g(r, '회원 키') || '').trim(), pid = String(g(r, '플레이어ID') || '').trim(), t0 = g(r, '기록 시각');
       dcRows.push({d: dd, key: mk ? 'u:' + mk : pid ? 'p:' + pid : 'r:' + id, t: t0 instanceof Date ? t0.getTime() : Date.parse(t0) || 0,
         sc: sc, bad: !!String(g(r, '숨김') || '').trim() || (sc !== null && Math.abs(sc) > SCORE_MAX), nick: pubNick_(g(r, '닉네임')), school: schoolName_(sch),
@@ -1051,6 +1067,7 @@ function buildBoard_() {
     if (Math.abs(sc) > SCORE_MAX) continue;
     const t = g(r, '기록 시각');
     if (!boardVerOk_(num(g(r, '기록 버전')) || 0, t)) continue;   // 예전 점수 체계·난이도 이름의 기록은 순위에서 제외
+    if (!inSeason_(t, pre)) continue;                           // v29: 겨울 에디션 / 지난 기록 나누기
     rows.push({
       id: id,
       nick: pubNick_(g(r, '닉네임')),
@@ -1086,8 +1103,10 @@ function buildBoard_() {
     });
   }
   Object.assign(out, boardOf_(rows, 30, 15));
-  out.daily = dailyOf_(dcRows, dToday);
-  out.dailyY = dailyOf_(dcRows, dYest);
+  if (!pre) {
+    out.daily = dailyOf_(dcRows, dToday);
+    out.dailyY = dailyOf_(dcRows, dYest);
+  }
   // 난이도별 순위: 응답이 너무 커지지 않게 목록은 조금 짧게 자른다
   out.diffs = DIFFS;
   out.byDiff = {};
@@ -1289,7 +1308,7 @@ function schoolRank_(rows) {
   }).sort((a, b) => b.adj - a.adj || b.n - a.n || b.avg - a.avg);
 }
 // 비밀 게임 순위: 방역선은 점수가 높은 순, 대항해는 귀항한 판만 시간이 짧은 순. 한 사람은 가장 좋은 기록 하나만, 5명씩
-function arcadeBoard_() {
+function arcadeBoard_(pre) {
   const out = {zg: [], sail: [], star: [], qx: [], cg: [], cgh: [], ax: []};
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('비밀 게임 기록');
   if (!sh || sh.getLastRow() < 2) return out;
@@ -1297,7 +1316,7 @@ function arcadeBoard_() {
   v[0].forEach((n, i) => { ix[n] = i; });
   const g = (r, n) => (ix[n] === undefined ? '' : r[ix[n]]);
   // 테스트 줄 · 숨김 칸에 무엇이든 적힌 줄은 뺀다
-  const rows = v.slice(1).filter(r => String(g(r, '판ID')) !== 'test' && !String(g(r, '숨김') || '').trim()).map(r => ({game: String(g(r, '게임')), nick: pubNick_(g(r, '닉네임')),
+  const rows = v.slice(1).filter(r => String(g(r, '판ID')) !== 'test' && !String(g(r, '숨김') || '').trim() && inSeason_(g(r, '기록 시각'), pre)).map(r => ({game: String(g(r, '게임')), nick: pubNick_(g(r, '닉네임')),
     who: personKey_(g(r, '플레이어ID'), g(r, '닉네임'), g(r, '학교'), String(g(r, '판ID'))),
     school: schoolName_(g(r, '학교')), score: Number(g(r, '점수')) || 0, sec: Number(g(r, '시간(초)')) || 0, win: String(g(r, '성공')) === '예', detail: String(g(r, '세부') || '').slice(0, 80)}));
   const best = (L, better) => { const m = {}; L.forEach(r => { if (!m[r.who] || better(r, m[r.who])) m[r.who] = r; }); return Object.keys(m).map(k => { const r = m[k]; delete r.who; return r; }); };

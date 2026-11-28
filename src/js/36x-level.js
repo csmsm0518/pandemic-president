@@ -16,6 +16,8 @@ const lvNeed=L=>100+50*(L-1);
 function lvAt(x){let L=1;x=Math.max(0,Math.floor(x||0));while(L<LV_MAX&&x>=lvNeed(L)){x-=lvNeed(L);L++;}return {L:L,cur:L<LV_MAX?x:0,need:L<LV_MAX?lvNeed(L):0};}
 const LV_TT=[[1,'초선 의원'],[5,'구청장'],[10,'시장'],[15,'장관'],[20,'국무총리'],[30,'대통령'],[40,'국부'],[50,'전설의 지도자']];
 const lvTitle=L=>{let t=LV_TT[0][1];LV_TT.forEach(x=>{if(L>=x[0])t=x[1];});return t;};
+// 겨울 이벤트 미니게임 「산타 대통령의 선물 배달」이 보이는 철: 11월 20일 ~ 2월 말
+function gfSeason(){const d=new Date(),m=d.getMonth();return m===11||m===0||m===1||(m===10&&d.getDate()>=20);}
 const lvDec=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===10&&d.getDate()>=20);};   // 크리스마스 철: 11월 20일 ~ 12월 31일
 // 옷: lv면 그 레벨부터, ok는 조건(레벨과 상관없이)
 const LV_FIT=[
@@ -25,7 +27,7 @@ const LV_FIT=[
   {id:'usa',n:'성조기 넥타이',d:'미국 DLC에서 인생을 마치면',ok:()=>!!lvMem().u.usa},
   {id:'royal',n:'곤룡포',d:'조선 DLC에서 인생을 마치면',ok:()=>!!lvMem().u.royal},
   {id:'tux',n:'턱시도',d:'레벨 20',lv:20},
-  {id:'space',n:'우주복',d:'미니게임 여섯 개를 모두 한 번씩 하면',ok:()=>{try{return MINI.every(x=>{const m=MEM[x.id==='zombie'?'zg':x.id];return !!(m&&+m.runs>0);});}catch(e){return false;}}},
+  {id:'space',n:'우주복',d:'미니게임 여섯 개를 모두 한 번씩 하면',ok:()=>{try{return MINI.filter(x=>!x.ev).every(x=>{const m=MEM[x.id==='zombie'?'zg':x.id];return !!(m&&+m.runs>0);});}catch(e){return false;}}},
   {id:'gold',n:'황금 양복',d:'레벨 50',lv:50}];
 const lvFitOk=(f,L)=>!!f&&(f.lv?L>=f.lv:f.ok?f.ok():true);
 function lvMem(){let m=MEM.lv;if(!m||m.v!==1){m=MEM.lv={v:1,x:lvSeed(),p:0,mid:'',fit:'',u:{},day:''};try{msave();}catch(e){}}if(!m.u||typeof m.u!=='object')m.u={};return m;}
@@ -122,6 +124,6 @@ function lvBody(g,cs,f,fit,o){o=o||{};const T=o.T||performance.now()/1000,gr=!!o
     g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(-cs*.1,-cs*.38,cs*.06,cs*.03,-.6,0,6.283);g.fill();}
   else if(fit==='gold'){g.fillStyle='#f2c94c';g.beginPath();g.moveTo(-cs*.14,-cs*.4);g.lineTo(-cs*.14,-cs*.52);g.lineTo(-cs*.07,-cs*.45);g.lineTo(0,-cs*.55);g.lineTo(cs*.07,-cs*.45);g.lineTo(cs*.14,-cs*.52);g.lineTo(cs*.14,-cs*.4);g.closePath();g.fill();}}
 // 미니게임 한 판(명예의 전당에 보낼 만한 판만 sendArcade가 부른다): 15 + 성과(최대 +80)
-const LV_MG={zg:'방역선',sail:'대항해',star:'별똥별',qx:'격리 탈출',cg:'출근길',ax:'백신 점프'};
+const LV_MG={zg:'방역선',sail:'대항해',star:'별똥별',qx:'격리 탈출',cg:'출근길',ax:'백신 점프',gift:'산타 배달'};
 function lvMini(gm,o){o=o||{};const s=+o.score||0,h=/^지옥/.test(String(o.detail||''));
-  const pf={cg:s/(h?3:4),ax:s/20,zg:s/1500,star:s/300,qx:Math.floor(s/1000)*6+(o.win?30:0),sail:o.win?40:10}[gm];lvAdd(15+Math.min(80,Math.round(pf||0)),LV_MG[gm]||'미니게임');}
+  const pf={cg:s/(h?3:4),ax:s/20,zg:s/1500,star:s/300,qx:Math.floor(s/1000)*6+(o.win?30:0),sail:o.win?40:10,gift:s/200+(o.win?10:0)}[gm];lvAdd(15+Math.min(80,Math.round(pf||0)),LV_MG[gm]||'미니게임');}
